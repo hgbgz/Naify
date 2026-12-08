@@ -3300,9 +3300,6 @@ for (const [id, action] of [
     ["image-regenerate-original", "original"],
     ["image-regenerate-current", "current"],
     ["image-delete", "delete"],
-    ["legend-original", "original"],
-    ["legend-current", "current"],
-    ["legend-delete", "delete"],
     ["refresh-cache", "original"],
     ["clear-cache", "delete"]
 ]) {

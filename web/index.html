@@ -185,14 +185,13 @@
                             <div class="cache-meter" role="progressbar" id="cache-meter" aria-label="캐시 사용량" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="cache-meter-fill"></div></div>
                             <p id="cache-meter-label" class="muted">저장된 용량 확인 중...</p>
                             <div class="cache-gallery-actions">
-                                <label class="inline-control" for="cache-sort">정렬
-                                    <select id="cache-sort"><option value="newest">최신순</option><option value="oldest">오래된순</option><option value="size">용량순</option></select>
+                                <label class="inline-control" for="cache-sort">
+                                    <select id="cache-sort" aria-label="정렬"><option value="newest">최신순</option><option value="oldest">오래된순</option><option value="size">용량순</option></select>
                                 </label>
-                                <label class="inline-control thumbnail-columns-control" for="thumbnail-columns">열 개수
-                                    <input type="range" id="thumbnail-columns" min="1" max="4" value="4" step="1" disabled>
+                                <label class="inline-control thumbnail-columns-control" for="thumbnail-columns">
+                                    <input type="range" id="thumbnail-columns" aria-label="열 개수" min="1" max="4" value="4" step="1" disabled>
                                     <output id="thumbnail-columns-value" for="thumbnail-columns">4열</output>
                                 </label>
-                                <p class="cache-action-legend muted"><span id="legend-original">원본 설정 재생성</span><span id="legend-current">현재 저장된 설정 재생성</span><span id="legend-delete">삭제</span></p>
                                 <div class="cache-toolbar-buttons">
                                     <button type="button" id="refresh-cache" class="secondary-button cache-toolbar-icon" title="목록 새로고침" aria-label="목록 새로고침"></button>
                                     <button type="button" id="clear-cache" class="danger-button cache-toolbar-icon" title="이미지 전체 삭제" aria-label="이미지 전체 삭제"></button>
