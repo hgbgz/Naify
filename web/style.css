@@ -183,6 +183,8 @@ button svg, .cache-action-legend svg { display: block; width: 18px; height: 18px
 /* 06. 캐시 관리 및 고밀도 갤러리. */
 .cache-gallery-content > p:first-child { margin-top: 0; }
 .cache-gallery-actions { display: grid; grid-template-columns: auto minmax(0,1fr) auto auto; align-items: center; gap: 10px; margin: 14px 0; }
+.favorite-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.favorite-filter button[aria-pressed="true"] { border-color: currentColor; font-weight: 700; }
 .cache-toolbar-buttons { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
 .thumbnail-columns-control { justify-self: center; white-space: nowrap; }
 .thumbnail-columns-control input { width: clamp(70px,24vw,130px); }

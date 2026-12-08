@@ -1,7 +1,7 @@
 name: Windows EXE
 on:
   push:
-    branches: [main, regression-check]
+    branches: [main, regression-check, feature/favorite-filter]
   workflow_dispatch:
 permissions:
   contents: write

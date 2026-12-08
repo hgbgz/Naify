@@ -10,6 +10,7 @@ from pathlib import Path
 
 import httpx
 from playwright.sync_api import sync_playwright, expect
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = "http://127.0.0.1:8000"
@@ -19,6 +20,14 @@ def run() -> None:
     with tempfile.TemporaryDirectory(prefix="naify-browser-") as directory:
         env = os.environ.copy()
         env.update(LOCALAPPDATA=directory, NAIFY_NO_BROWSER="1")
+        # 실제 캐시 파일과 보호 마커를 사용하여 필터 및 삭제 보호 검증.
+        if os.name == "nt":
+            for name in ("cache", "test_cache"):
+                root = Path(directory) / "Naify" / name
+                root.mkdir(parents=True)
+                for image_id in ("a" * 64, "b" * 64):
+                    Image.new("RGB", (64, 64), "white").save(root / (image_id + ".webp"), "WEBP")
+                (root / ("a" * 64 + ".favorite")).touch()
         # CI에서 제한된 80번 대신 임시 포트로 동일한 리스너 충돌 및 복구 검증.
         blocker = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
@@ -95,6 +104,26 @@ def run() -> None:
                     page.locator("#tutorial-next").click()
                     assert ":8000/" not in page.locator("#tutorial-prompt").input_value()
                     page.locator("#tutorial-skip").click()
+                    if os.name == "nt":
+                        for prefix, tab, attr in (("cache", "cache", "data-image-id"), ("test-cache", "test", "data-test-image-id")):
+                            page.locator("#tab-" + tab).click()
+                            gallery = page.locator("#" + prefix + "-gallery")
+                            cards = gallery.locator("figure[" + attr + "]")
+                            expect(cards).to_have_count(2)
+                            page.locator("#" + prefix + "-filter-favorite").click()
+                            expect(cards).to_have_count(1)
+                            expect(cards.first).to_have_attribute(attr, "a" * 64)
+                            expect(cards.first.locator("button[data-" + ("test" if tab == "test" else "cache") + "-action=delete]")).to_be_disabled()
+                            cards.first.locator(".cache-favorite-button").click(force=True)
+                            expect(cards).to_have_count(0)
+                            expect(gallery).to_contain_text("즐겨찾기 이미지가 없습니다.")
+                            page.locator("#" + prefix + "-filter-all").click()
+                            expect(cards).to_have_count(2)
+                            favorite = gallery.locator("figure[" + attr + "='" + "a" * 64 + "'] .cache-favorite-button")
+                            favorite.click(force=True)
+                            expect(favorite).to_have_attribute("aria-pressed", "true")
+                            page.locator("#" + prefix + "-filter-favorite").click()
+                            expect(cards).to_have_count(1)
                     mobile = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
                     small = mobile.new_page()
                     small.on("pageerror", lambda error: errors.append(str(error)))
@@ -113,6 +142,15 @@ def run() -> None:
                     expect(small.locator("#tutorial-copy")).to_be_visible()
                     small.locator("#tutorial-copy").click()
                     small.locator("#tutorial-skip").click()
+                    if os.name == "nt":
+                        for prefix, tab, attr in (("cache", "cache", "data-image-id"), ("test-cache", "test", "data-test-image-id")):
+                            small.locator("#tab-" + tab).click()
+                            cards = small.locator("#" + prefix + "-gallery figure[" + attr + "]")
+                            expect(cards).to_have_count(2)
+                            small.locator("#" + prefix + "-filter-favorite").click()
+                            expect(cards).to_have_count(1)
+                            small.locator("#" + prefix + "-filter-all").click()
+                            expect(cards).to_have_count(2)
                     assert not errors, errors
                     mobile.close()
                     desktop.close()

@@ -199,6 +199,10 @@
                                 </div>
                             </div>
                             <p id="cache-action-status" role="status"></p>
+                            <div class="favorite-filter" role="group" aria-label="이미지 필터">
+                                <button type="button" class="secondary-button" id="cache-filter-all" aria-pressed="true">전체</button>
+                                <button type="button" class="secondary-button" id="cache-filter-favorite" aria-pressed="false">★ 즐겨찾기</button>
+                            </div>
                             <div id="cache-gallery" class="cache-gallery"></div>
                             <button type="button" id="cache-load-more" class="secondary-button cache-load-more" hidden>더 보기</button>
                         </div>
@@ -357,7 +361,11 @@
                         <p id="test-cache-usage" class="muted"></p>
                         <p class="muted">일반 이미지와 별도로 보관되며, 용량이 초과되면 즐겨찾기를 제외한 오래된 이미지부터 삭제돼요.</p>
                         <p id="test-cache-action-status" role="status" aria-live="polite"></p>
-                        <div id="test-cache-gallery" class="cache-gallery test-cache-gallery"></div>
+                        <div class="favorite-filter" role="group" aria-label="이미지 필터">
+                                <button type="button" class="secondary-button" id="test-cache-filter-all" aria-pressed="true">전체</button>
+                                <button type="button" class="secondary-button" id="test-cache-filter-favorite" aria-pressed="false">★ 즐겨찾기</button>
+                            </div>
+                            <div id="test-cache-gallery" class="cache-gallery test-cache-gallery"></div>
                         <button type="button" id="test-cache-more" class="secondary-button cache-load-more" hidden>더 보기</button>
                     </section>
                 </div>

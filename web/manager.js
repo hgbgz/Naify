@@ -1201,10 +1201,22 @@ function updateCacheMeter() {
         : `${usage.toFixed(2)} / ${limit.toFixed(2)} MB · ${ratio.toFixed(1)}%`;
 }
 
+// 일반 및 테스트 캐시의 독립적인 갤러리 필터.
+let cacheFavoritesOnly = false;
+let testFavoritesOnly = false;
+function updateFavoriteFilter(prefix, images, only) {
+    const all = getInput(prefix + "-filter-all");
+    const favorite = getInput(prefix + "-filter-favorite");
+    all.textContent = "전체 " + images.length;
+    favorite.textContent = "★ 즐겨찾기 " + images.filter(image => image.favorite === true).length;
+    all.setAttribute("aria-pressed", String(!only));
+    favorite.setAttribute("aria-pressed", String(only));
+}
+
 /** 선택한 기준의 캐시 이미지 정렬. */
 function sortedCacheImages() {
     const sort = getInput("cache-sort").value;
-    const images = [...cacheImages].sort((a, b) => {
+    const images = cacheImages.filter(image => !cacheFavoritesOnly || image.favorite === true).sort((a, b) => {
         if (sort === "oldest") return a.modified_at - b.modified_at;
         if (sort === "size") return b.size - a.size || b.modified_at - a.modified_at;
         return b.modified_at - a.modified_at;
@@ -1216,8 +1228,9 @@ function sortedCacheImages() {
 /** 갤러리 표시 상태 및 파일 변경 기반 썸네일 렌더링. */
 function renderVisibleCache() {
     if (currentTab !== "cache" || !cacheImagesLoaded) return;
+    updateFavoriteFilter("cache", cacheImages, cacheFavoritesOnly);
     const images = sortedCacheImages();
-    const key = JSON.stringify(images.map(image => [image.id, image.modified_at, image.size, regeneratedImageVersions.get(image.id) ?? 0]));
+    const key = JSON.stringify([cacheFavoritesOnly, images.map(image => [image.id, image.modified_at, image.size, regeneratedImageVersions.get(image.id) ?? 0])]);
     if (key !== galleryRenderKey && key !== galleryPendingKey) {
         renderCacheGallery(images, key);
     } else if (key === galleryRenderKey && galleryPendingKey === null) {
@@ -1373,9 +1386,14 @@ async function toggleCacheFavorite(image, test = false) {
         if (current) current.favorite = result.favorite;
         if (test) {
             if (testSelectedImage?.id === image.id) testSelectedImage.favorite = result.favorite;
+            if (currentTab === "test") renderTestCache();
+            if (testFavoritesOnly && !result.favorite && testSelectedImage?.id === image.id && dialog.open) dialog.close();
             await loadTestCache();
         } else {
             if (selectedCacheImage?.id === image.id) selectedCacheImage.favorite = result.favorite;
+            renderVisibleCache();
+            syncImageNavigation();
+            if (cacheFavoritesOnly && !result.favorite && selectedCacheImage?.id === image.id && dialog.open) dialog.close();
             await loadCacheGallery();
         }
     } catch (error) {
@@ -1536,6 +1554,7 @@ async function loadLivePreview(revision, token) {
 
 /** 대기 요청 제외 및 활성 작업 한 장의 상태 갱신. */
 function syncLiveGeneration() {
+    if (cacheFavoritesOnly) return;
     const active = queueConnected ? queueState.active : null;
     if (currentTab !== "cache" || !active) return;
     if (active.test_token) {
@@ -1678,7 +1697,7 @@ function renderCacheGallery(images, key) {
         for (const item of reusableCacheItems.values()) item.remove();
         reusableCacheItems.clear();
         const empty = document.createElement("p");
-        empty.textContent = "생성된 이미지가 없습니다.";
+        empty.textContent = cacheFavoritesOnly ? "즐겨찾기 이미지가 없습니다." : "생성된 이미지가 없습니다.";
         empty.hidden = liveCard !== null;
         gallery.appendChild(empty);
         galleryRenderKey = key;
@@ -2903,17 +2922,17 @@ function createTestImageCard(image) {
 /** 제한된 썸네일 묶음과 더 보기 버튼 표시. */
 function renderTestCache() {
     const gallery = getInput("test-cache-gallery");
-    const images = testCacheImages.slice(0, testVisibleCount);
+    updateFavoriteFilter("test-cache", testCacheImages, testFavoritesOnly);
+    const filteredImages = testCacheImages.filter(image => !testFavoritesOnly || image.favorite === true);
+    const images = filteredImages.slice(0, testVisibleCount);
     const existing = new Map(Array.from(gallery.querySelectorAll("figure[data-test-image-id]"),
         item => [item.dataset.testImageId, item]));
     const empty = gallery.querySelector(":scope > p");
     if (images.length === 0) {
         for (const item of existing.values()) item.remove();
-        if (!empty) {
-            const message = document.createElement("p");
-            message.textContent = "생성된 테스트 이미지가 없습니다.";
-            gallery.appendChild(message);
-        }
+        const message = empty ?? document.createElement("p");
+        message.textContent = testFavoritesOnly ? "즐겨찾기 이미지가 없습니다." : "생성된 테스트 이미지가 없습니다.";
+        if (!empty) gallery.appendChild(message);
     } else {
         empty?.remove();
         for (const [index, image] of images.entries()) {
@@ -2927,7 +2946,7 @@ function renderTestCache() {
         }
         for (const item of existing.values()) item.remove();
     }
-    getInput("test-cache-more").hidden = testVisibleCount >= testCacheImages.length;
+    getInput("test-cache-more").hidden = testVisibleCount >= filteredImages.length;
     syncTestControls();
 }
 
@@ -3210,6 +3229,25 @@ document.addEventListener("keydown", event => {
         if (!getInput("save-button").closest(".save-actions").hidden && !getInput("save-button").disabled) saveConfig();
     }
 });
+for (const [prefix, test] of [["cache", false], ["test-cache", true]]) {
+    for (const [suffix, only] of [["all", false], ["favorite", true]]) {
+        getInput(prefix + "-filter-" + suffix).addEventListener("click", () => {
+            if (test) {
+                if (testFavoritesOnly === only) return;
+                testFavoritesOnly = only;
+                testVisibleCount = TEST_PAGE_SIZE;
+                renderTestCache();
+            } else {
+                if (cacheFavoritesOnly === only) return;
+                cacheFavoritesOnly = only;
+                resetCacheGallery();
+                syncLiveGeneration();
+                renderVisibleCache();
+                syncImageNavigation();
+            }
+        });
+    }
+}
 getInput("cache-sort").addEventListener("change", () => {
     renderVisibleCache();
     syncImageNavigation();
