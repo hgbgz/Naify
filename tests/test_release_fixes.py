@@ -256,6 +256,46 @@ class ReleaseFixTests(unittest.TestCase):
             naify_config.save_json_atomically(destination, "replacement")
             self.assertEqual(destination.read_text(encoding="utf-8"), "replacement")
 
+    def test_normalize_prompt(self) -> None:
+        normalize = naify_api_work.normalize_prompt
+        for raw, expected in (
+            ("char_prompt1,char_prompt2", "char prompt1, char prompt2"),
+            (" blue_eyes,  long_hair ,, 1girl ", "blue eyes, long hair, 1girl"),
+            ("blue eyes, long hair", "blue eyes, long hair"),
+            ("1.5::blue_eyes::, {long_hair}", "1.5::blue eyes::, {long hair}"),
+            ("red__hair,\tblue\neYes", "red hair, blue eYes"),
+            (" , __, , ", ""),
+            ("", ""),
+        ):
+            with self.subTest(raw=raw):
+                self.assertEqual(normalize(raw), expected)
+                self.assertEqual(normalize(expected), expected)
+
+    def test_payload_normalizes_all_prompt_fields(self) -> None:
+        config = naify_config.NaifyConfig(
+            prompt={"base_prompt": " masterpiece,best_quality, ",
+                    "negative_prompt": "low_quality,, bad_anatomy"}
+        )
+        payload = naify_api_work.build_payload(
+            config, " outdoor_scene,  sunset ", "blue_eyes,long_hair",
+            " __, ", "black_coat, white_shirt"
+        )
+        params = payload["parameters"]
+        self.assertEqual(payload["input"], "masterpiece, best quality, outdoor scene, sunset")
+        self.assertEqual(params["v4_prompt"]["caption"]["base_caption"], payload["input"])
+        self.assertEqual(params["negative_prompt"], "low quality, bad anatomy")
+        self.assertEqual(params["v4_negative_prompt"]["caption"]["base_caption"], params["negative_prompt"])
+        self.assertEqual(
+            [c["char_caption"] for c in params["v4_prompt"]["caption"]["char_captions"]],
+            ["blue eyes, long hair", "black coat, white shirt"]
+        )
+        self.assertEqual(
+            [c["char_caption"] for c in params["v4_negative_prompt"]["caption"]["char_captions"]],
+            ["", ""]
+        )
+        self.assertEqual(config.prompt.base_prompt, " masterpiece,best_quality, ")
+        self.assertEqual(config.prompt.negative_prompt, "low_quality,, bad_anatomy")
+
     def test_multi_character_payload_and_negative_alignment(self) -> None:
         config = naify_config.NaifyConfig(
             prompt={"base_prompt": "masterpiece", "negative_prompt": "low quality"}

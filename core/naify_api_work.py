@@ -6,6 +6,7 @@ import binascii
 import io
 import json
 import math
+import re
 import zipfile
 from collections.abc import Callable, Iterable, Iterator
 from typing import Any, Final, Literal
@@ -57,6 +58,26 @@ def validate_api_key(api_key: str) -> ApiKeyStatus:
     return status
 
 
+def normalize_prompt(prompt: str) -> str:
+    """언더바, 중복 공백 및 태그 구분자 정규화."""
+    if not prompt:
+        return ""
+
+    tags = []
+    for tag in prompt.split(","):
+        tag = tag.strip()
+        if not tag:
+            continue
+
+        tag = tag.replace("_", " ")
+        tag = re.sub(r"\s+", " ", tag).strip()
+
+        if tag:
+            tags.append(tag)
+
+    return ", ".join(tags)
+
+
 def build_payload(
     config: NaifyConfig, prompt: str, char1: str, char2: str, char3: str
 ) -> dict[str, Any]:
@@ -73,14 +94,16 @@ def build_payload(
     Returns:
         NovelAI 생성 요청의 JSON Payload.
     """
-    base_prompt = config.prompt.base_prompt.strip()
-    prompt = prompt.strip()
+    base_prompt = normalize_prompt(config.prompt.base_prompt)
+    negative_prompt = normalize_prompt(config.prompt.negative_prompt)
+    prompt = normalize_prompt(prompt)
     base_caption = ", ".join(value for value in (base_prompt, prompt) if value)
 
+    characters = (normalize_prompt(character) for character in (char1, char2, char3))
     char_captions = [
         {"char_caption": character, "centers": [{"x": 0.5, "y": 0.5}]}
-        for character in (char1, char2, char3)
-        if character.strip()
+        for character in characters
+        if character
     ]
     negative_char_captions = [
         {"char_caption": "", "centers": [{"x": 0.5, "y": 0.5}]}
@@ -95,7 +118,7 @@ def build_payload(
             "width": config.generation.width,
             "height": config.generation.height,
             "n_samples": 1,
-            "negative_prompt": config.prompt.negative_prompt,
+            "negative_prompt": negative_prompt,
             "steps": config.generation.steps,
             "scale": config.generation.prompt_guidance,
             "sampler": config.generation.sampler,
@@ -113,7 +136,7 @@ def build_payload(
             },
             "v4_negative_prompt": {
                 "caption": {
-                    "base_caption": config.prompt.negative_prompt,
+                    "base_caption": negative_prompt,
                     "char_captions": negative_char_captions
                 },
                 "legacy_uc": False,
