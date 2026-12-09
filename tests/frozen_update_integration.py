@@ -77,6 +77,16 @@ def run(source: Path, destination: Path) -> None:
         try:
             with httpx.Client(trust_env=False) as client:
                 initial = wait_for_server(client)
+                if development:
+                    status = client.get(ORIGIN + "/server/status").json()
+                    assert status["development"] is True, status
+                    if status["compact_available"]:
+                        assert status["image_origin"] == "http://127.0.0.1", status
+                        redirect = client.get("http://127.0.0.1/", follow_redirects=False)
+                        assert redirect.status_code == 307, redirect.text
+                        assert redirect.headers["location"] == ORIGIN + "/"
+                    else:
+                        assert status["image_origin"] == ORIGIN, status
                 response = client.get(ORIGIN + "/update", timeout=10)
                 response.raise_for_status()
                 assert response.json()["available"] is True, response.text

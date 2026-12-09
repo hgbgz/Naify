@@ -174,6 +174,14 @@ class UpdateTests(unittest.TestCase):
         shutdown.assert_not_called()
         self.assertIsNone(updater.pending_update)
 
+    def test_development_status_includes_build_number(self) -> None:
+        client = TestClient(main.app, base_url="http://127.0.0.1:8000")
+        current = updater.BuildInfo("a" * 40, 8, "development", "v1.3.1")
+        with patch.object(updater, "get_current_build", return_value=current), \
+                patch.object(updater, "check_for_update", return_value=None):
+            response = client.get("/update")
+        self.assertEqual(response.json()["current"], "v1.3.1 #8 dev")
+
     def test_status_reports_new_version(self) -> None:
         client = TestClient(main.app, base_url="http://127.0.0.1:8000")
         with patch.object(updater, "get_current_build", return_value=CURRENT), \

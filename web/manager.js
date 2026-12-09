@@ -3167,10 +3167,7 @@ async function refreshServerPort() {
         if (!response.ok) throw new Error("Port status unavailable");
         const data = await response.json();
         if (data.development) {
-            const build = data.development_build;
-            const version = build?.version ? ` ${build.version}` : "";
-            const number = build?.number ? ` · #${build.number}` : "";
-            const label = `Naify - dev${version}${number} 🐣`;
+            const label = "Naify - dev 😎";
             getInput("brand-title").textContent = label;
             document.title = label;
         }
@@ -3178,8 +3175,8 @@ async function refreshServerPort() {
         const nextOrigin = data.image_origin || window.location.origin;
         const changed = imageOrigin !== nextOrigin;
         imageOrigin = nextOrigin;
-        setStatus(status, data.development ? "개발 버전 · 8001번 사용 중" : compact ? "이미지 포트 80 · 정상" :
-            "80번 포트 사용 불가 · 8000번 사용 중" + (data.compact_error ? " (" + data.compact_error + ")" : ""), compact || data.development ? "success" : "warning");
+        setStatus(status, compact ? "이미지 포트 80 · 정상" :
+            `80번 포트 사용 불가 · ${window.location.port || "80"}번 사용 중` + (data.compact_error ? " (" + data.compact_error + ")" : ""), compact ? "success" : "warning");
         getInput("tutorial-port-note").hidden = compact;
         if (changed) applyImageOrigin();
     } catch (error) {

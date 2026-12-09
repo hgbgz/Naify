@@ -119,7 +119,7 @@ class NaifyServer(uvicorn.Server):
 
     async def retry_compact_port(self) -> None:
         """실행 중 80번 포트 복구 및 기존 ASGI 수명주기 공유."""
-        if DEVELOPMENT_BUILD or self.app.state.compact_available or self.app.state.shutting_down:
+        if self.app.state.compact_available or self.app.state.shutting_down:
             return
         now = time.monotonic()
         if now < self.compact_retry_at:
@@ -195,10 +195,6 @@ def run_server(app: fastapi.FastAPI) -> None:
         stack.callback(legacy_socket.close)
         sockets = [legacy_socket]
 
-        if DEVELOPMENT_BUILD:
-            uvicorn_server.run(sockets=sockets)
-            return
-
         compact_socket = stack.enter_context(
             socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         )
@@ -210,7 +206,7 @@ def run_server(app: fastapi.FastAPI) -> None:
             app.state.compact_available = True
         except OSError as exc:
             app.state.compact_error = getattr(exc, "winerror", None) or exc.errno
-            print_log(content=f"Port 80 unavailable | using 8000 | {exc}")
+            print_log(content=f"Port 80 unavailable | using {MANAGER_PORT} | {exc}")
 
         # 두 포트의 Worker, 대기열, 캐시 및 수명주기 공유.
         uvicorn_server.run(sockets=sockets)

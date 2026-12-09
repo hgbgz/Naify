@@ -862,6 +862,8 @@ def get_update_status() -> dict[str, Any]:
     if current is None:
         return response
     response["current"] = current.version or current.commit[:7]
+    if current.channel == "development":
+        response["current"] += f" #{current.number} dev"
     try:
         update = naify_updater.check_for_update(current)
     except (httpx.HTTPError, ValueError) as exc:
