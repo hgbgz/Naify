@@ -32,7 +32,7 @@ from core.naify_config import (
 )
 from core.naify_file_io import storage_http_error
 from core.naify_logger import print_log, wait_for_logs
-from core.naify_paths import DATA_DIR, WEB_DIR, ensure_data_dirs
+from core.naify_paths import DATA_DIR, WEB_DIR, DEVELOPMENT_BUILD, ensure_data_dirs
 from core.naify_regeneration import read_regeneration_metadata
 from core.naify_server import MANAGER_ORIGIN, begin_shutdown, open_manager, run_server, watch_manager
 
@@ -211,7 +211,7 @@ async def home(request: Request) -> fastapi.Response:
     """Manager 반환 또는 단축 URL 이미지 요청 처리."""
     query = request.scope.get("query_string", b"")
     if not query:
-        if request.headers.get("host") != "127.0.0.1:8000":
+        if request.headers.get("host") != MANAGER_ORIGIN.removeprefix("http://"):
             return RedirectResponse(MANAGER_ORIGIN + "/", status_code=307)
         response = FileResponse(WEB_DIR / "index.html")
         return response
@@ -249,7 +249,8 @@ def get_server_status() -> dict[str, Any]:
     response = {
         "compact_available": compact,
         "compact_error": getattr(app.state, "compact_error", None),
-        "image_origin": "http://127.0.0.1" if compact else MANAGER_ORIGIN
+        "image_origin": "http://127.0.0.1" if compact else MANAGER_ORIGIN,
+        "development": DEVELOPMENT_BUILD
     }
     return response
 
@@ -946,7 +947,7 @@ def run() -> None:
         except OSError:
             pass
         if os.name == "nt" and getattr(sys, "frozen", False) and not os.environ.get("CI") and not os.environ.get("NAIFY_UPDATE_STARTUP_READY"):
-            ctypes.windll.user32.MessageBoxW(None, "Naify를 시작하지 못했습니다. 8000번 포트 점유, 설정 파일 및 데이터 폴더 권한을 확인해 주세요. startup-error.log를 참고하세요.", "Naify", 0x10)
+            ctypes.windll.user32.MessageBoxW(None, "Naify를 시작하지 못했습니다. Manager 포트 점유, 설정 파일 및 데이터 폴더 권한을 확인해 주세요. startup-error.log를 참고하세요.", "Naify", 0x10)
         raise
     finally:
         if naify_updater.pending_update is not None:

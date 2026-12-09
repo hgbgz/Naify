@@ -35,6 +35,11 @@ def wait_for_server(client: httpx.Client, timeout: float = 60) -> dict:
 
 def run(source: Path, destination: Path) -> None:
     """테스트 전용 릴리스 조회를 제외한 실제 배포 경로 검증."""
+    global ORIGIN, HEADERS
+    development = destination.name == "Naify-dev.exe"
+    if development:
+        ORIGIN = "http://127.0.0.1:8001"
+        HEADERS = {"Origin": ORIGIN, "X-Naify-Action": "install-update"}
     source_bytes = source.read_bytes()
     target_bytes = destination.read_bytes()
     expected_hash = hashlib.sha256(target_bytes).hexdigest()
@@ -53,7 +58,7 @@ def run(source: Path, destination: Path) -> None:
         root = Path(directory)
         target = root / "Naify test.exe"
         target.write_bytes(source_bytes)
-        data = root / "local" / "Naify"
+        data = root / "local" / ("Naify-dev" if development else "Naify")
         log = data / "update.log"
         diagnostics = data / "update-helper.log"
         http = ThreadingHTTPServer(("127.0.0.1", 0), DownloadHandler)

@@ -3147,7 +3147,7 @@ function initializeTestGeneration() {
 }
 
 // 12. 서버 포트 상태 및 화면 초기화.
-let imageOrigin = "http://127.0.0.1:8000";
+let imageOrigin = window.location.origin;
 let tutorialPromptTemplate = "";
 let portPollBusy = false;
 
@@ -3167,17 +3167,17 @@ async function refreshServerPort() {
         if (!response.ok) throw new Error("Port status unavailable");
         const data = await response.json();
         const compact = data.compact_available === true;
-        const nextOrigin = compact ? "http://127.0.0.1" : "http://127.0.0.1:8000";
+        const nextOrigin = data.image_origin || window.location.origin;
         const changed = imageOrigin !== nextOrigin;
         imageOrigin = nextOrigin;
-        setStatus(status, compact ? "이미지 포트 80 · 정상" :
-            "80번 포트 사용 불가 · 8000번 사용 중" + (data.compact_error ? " (" + data.compact_error + ")" : ""), compact ? "success" : "warning");
+        setStatus(status, data.development ? "개발 버전 · 8001번 사용 중" : compact ? "이미지 포트 80 · 정상" :
+            "80번 포트 사용 불가 · 8000번 사용 중" + (data.compact_error ? " (" + data.compact_error + ")" : ""), compact || data.development ? "success" : "warning");
         getInput("tutorial-port-note").hidden = compact;
         if (changed) applyImageOrigin();
     } catch (error) {
-        const changed = imageOrigin !== "http://127.0.0.1:8000";
-        imageOrigin = "http://127.0.0.1:8000";
-        setStatus(status, "포트 상태 확인 실패 · 8000번 주소 사용", "warning");
+        const changed = imageOrigin !== window.location.origin;
+        imageOrigin = window.location.origin;
+        setStatus(status, "포트 상태 확인 실패 · 현재 주소 사용", "warning");
         getInput("tutorial-port-note").hidden = false;
         if (changed) applyImageOrigin();
     } finally {

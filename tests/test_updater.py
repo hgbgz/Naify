@@ -22,15 +22,15 @@ HASH = hashlib.sha256(EXE).hexdigest()
 
 def release(number: int = 11, commit: str = "b" * 40) -> dict:
     """공식 개발 릴리스 모의 메타데이터."""
-    tag = "dev-" + commit[:7]
+    tag = "dev-regression-" + commit[:7]
     data = {
         "draft": False, "prerelease": True, "tag_name": tag,
         "target_commitish": commit,
         "body": f"Naify-Update: {number} {commit} {len(EXE)} {HASH}",
         "assets": [{
-            "name": "Naify.exe", "state": "uploaded", "size": len(EXE),
+            "name": "Naify-dev.exe", "state": "uploaded", "size": len(EXE),
             "digest": "sha256:" + HASH,
-            "browser_download_url": f"https://github.com/{updater.REPOSITORY}/releases/download/{tag}/Naify.exe"
+            "browser_download_url": f"https://github.com/{updater.REPOSITORY}/releases/download/{tag}/Naify-dev.exe"
         }]
     }
 
@@ -51,12 +51,20 @@ class UpdateTests(unittest.TestCase):
         stable = release(12, "c" * 40)
         stable["prerelease"] = False
         stable["tag_name"] = "v1.2.1"
+        stable["assets"][0]["name"] = "Naify.exe"
         stable["assets"][0]["browser_download_url"] = f"https://github.com/{updater.REPOSITORY}/releases/download/v1.2.1/Naify.exe"
         current = updater.BuildInfo("a" * 40, 10, "stable", "v1.2.0")
         selected = updater.select_update([release(99), stable], current)
         self.assertEqual(selected.build.version, "v1.2.1")
         self.assertIsNone(updater.select_update([stable], CURRENT))
         self.assertIsNone(updater.select_update([stable], updater.BuildInfo("a" * 40, 20, "stable", "v1.3.0")))
+
+    def test_development_rejects_other_release_assets_and_tags(self) -> None:
+        wrong_asset = release()
+        wrong_asset["assets"][0]["name"] = "Naify.exe"
+        wrong_tag = release()
+        wrong_tag["tag_name"] = "dev-" + "b" * 7
+        self.assertIsNone(updater.select_update([wrong_asset, wrong_tag], CURRENT))
 
     def test_reject_external_url_draft_bad_digest(self) -> None:
         external = release()

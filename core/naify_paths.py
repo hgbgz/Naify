@@ -1,17 +1,32 @@
 """운영체제 및 패키징 환경에 따른 데이터와 리소스 경로 관리."""
 
+import json
 import os
 import sys
 from pathlib import Path
 from typing import Final
 
 
+def is_development_build() -> bool:
+    """패키지에 내장된 채널로 개발 실행 환경 구분."""
+    if not getattr(sys, "frozen", False):
+        return False
+    try:
+        info = json.loads((Path(sys._MEIPASS) / "build-info.json").read_text(encoding="utf-8-sig"))
+        return info.get("channel") == "development"
+    except (OSError, ValueError, TypeError, AttributeError):
+        return False
+
+
+DEVELOPMENT_BUILD: Final[bool] = is_development_build()
+
+
 def get_data_dir() -> Path:
     """운영체제별 사용자 데이터 디렉터리 반환."""
     if os.name == "nt":
-        data_dir = Path(os.environ["LOCALAPPDATA"]) / "Naify"
+        data_dir = Path(os.environ["LOCALAPPDATA"]) / ("Naify-dev" if DEVELOPMENT_BUILD else "Naify")
     else:
-        data_dir = Path.home() / ".local" / "share" / "naify"
+        data_dir = Path.home() / ".local" / "share" / ("naify-dev" if DEVELOPMENT_BUILD else "naify")
 
     return data_dir
 

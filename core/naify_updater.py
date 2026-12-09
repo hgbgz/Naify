@@ -161,7 +161,7 @@ def select_update(releases: Any, current: BuildInfo) -> UpdateInfo | None:
                 continue
             build = BuildInfo(commit, int(number), "stable", tag)
         else:
-            if tag != f"dev-{commit[:7]}" or int(number) <= current.number:
+            if tag != f"dev-regression-{commit[:7]}" or int(number) <= current.number:
                 continue
             build = BuildInfo(commit, int(number))
         expected_size = int(size)
@@ -172,7 +172,8 @@ def select_update(releases: Any, current: BuildInfo) -> UpdateInfo | None:
         ):
             continue
 
-        url = f"https://github.com/{REPOSITORY}/releases/download/{tag}/Naify.exe"
+        asset_name = "Naify.exe" if current.channel == "stable" else "Naify-dev.exe"
+        url = f"https://github.com/{REPOSITORY}/releases/download/{tag}/{asset_name}"
         assets = release.get("assets")
         if not isinstance(assets, list):
             continue
@@ -180,7 +181,7 @@ def select_update(releases: Any, current: BuildInfo) -> UpdateInfo | None:
             if not isinstance(asset, dict):
                 continue
             if (
-                asset.get("name") == "Naify.exe" and asset.get("state") == "uploaded"
+                asset.get("name") == asset_name and asset.get("state") == "uploaded"
                 and asset.get("size") == expected_size
                 and asset.get("browser_download_url") == url
                 and asset.get("digest") in (None, f"sha256:{sha256}")

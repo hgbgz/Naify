@@ -17,9 +17,10 @@ import uvicorn
 from core import naify_image_fetcher
 from core.naify_file_io import write_bytes_atomically
 from core.naify_logger import print_log
+from core.naify_paths import DEVELOPMENT_BUILD
 
 MANAGER_HOST = "127.0.0.1"
-MANAGER_PORT = 8000
+MANAGER_PORT = 8001 if DEVELOPMENT_BUILD else 8000
 COMPACT_PORT = 80
 MANAGER_ORIGIN = f"http://{MANAGER_HOST}:{MANAGER_PORT}"
 MANAGER_DISCONNECT_GRACE = 0.8
@@ -118,7 +119,7 @@ class NaifyServer(uvicorn.Server):
 
     async def retry_compact_port(self) -> None:
         """실행 중 80번 포트 복구 및 기존 ASGI 수명주기 공유."""
-        if self.app.state.compact_available or self.app.state.shutting_down:
+        if DEVELOPMENT_BUILD or self.app.state.compact_available or self.app.state.shutting_down:
             return
         now = time.monotonic()
         if now < self.compact_retry_at:
@@ -193,6 +194,10 @@ def run_server(app: fastapi.FastAPI) -> None:
         legacy_socket = uvicorn_config.bind_socket()
         stack.callback(legacy_socket.close)
         sockets = [legacy_socket]
+
+        if DEVELOPMENT_BUILD:
+            uvicorn_server.run(sockets=sockets)
+            return
 
         compact_socket = stack.enter_context(
             socket.socket(socket.AF_INET, socket.SOCK_STREAM)
