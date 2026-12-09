@@ -3166,6 +3166,14 @@ async function refreshServerPort() {
         const response = await fetch("/server/status", {cache: "no-store"});
         if (!response.ok) throw new Error("Port status unavailable");
         const data = await response.json();
+        if (data.development) {
+            const build = data.development_build;
+            const version = build?.version ? ` ${build.version}` : "";
+            const number = build?.number ? ` · #${build.number}` : "";
+            const label = `Naify - dev${version}${number} 🐣`;
+            getInput("brand-title").textContent = label;
+            document.title = label;
+        }
         const compact = data.compact_available === true;
         const nextOrigin = data.image_origin || window.location.origin;
         const changed = imageOrigin !== nextOrigin;

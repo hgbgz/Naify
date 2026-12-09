@@ -246,11 +246,13 @@ def mark_tutorial_seen(request: Request) -> dict[str, bool]:
 def get_server_status() -> dict[str, Any]:
     """현재 이미지 요청 포트 및 바인딩 오류 정보 반환."""
     compact = getattr(app.state, "compact_available", False)
+    build = naify_updater.get_current_build() if DEVELOPMENT_BUILD else None
     response = {
         "compact_available": compact,
         "compact_error": getattr(app.state, "compact_error", None),
         "image_origin": "http://127.0.0.1" if compact else MANAGER_ORIGIN,
-        "development": DEVELOPMENT_BUILD
+        "development": DEVELOPMENT_BUILD,
+        "development_build": {"version": build.version, "number": build.number, "commit": build.commit[:7]} if build else None
     }
     return response
 

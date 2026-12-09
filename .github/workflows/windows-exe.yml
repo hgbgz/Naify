@@ -29,6 +29,9 @@ jobs:
         run: |
           $subject = git log -1 --format=%s
           $version = ""
+          if ($env:GITHUB_REF -eq "refs/heads/regression-check") {
+            $version = "v1.3.1"
+          }
           $channel = "development"
           if ($env:GITHUB_REF -eq "refs/heads/main" -and $subject -match '^Release (v[0-9]+\.[0-9]+\.[0-9]+)$') {
             $version = $Matches[1]
