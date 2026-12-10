@@ -2,6 +2,7 @@
 
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 from typing import Final
@@ -18,7 +19,23 @@ def is_development_build() -> bool:
         return False
 
 
+def is_development_source() -> bool:
+    """소스 실행 시 현재 Git 브랜치로 개발 표시 판별."""
+    if getattr(sys, "frozen", False):
+        return False
+    try:
+        result = subprocess.run(
+            ["git", "symbolic-ref", "--quiet", "--short", "HEAD"],
+            cwd=Path(__file__).resolve().parent.parent,
+            capture_output=True, text=True, timeout=2, check=False
+        )
+        return result.returncode == 0 and result.stdout.strip() == "regression-check"
+    except (OSError, subprocess.SubprocessError, UnicodeError):
+        return False
+
+
 DEVELOPMENT_BUILD: Final[bool] = is_development_build()
+DEVELOPMENT_SOURCE: Final[bool] = is_development_source()
 
 
 def get_data_dir() -> Path:

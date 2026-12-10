@@ -32,7 +32,7 @@ from core.naify_config import (
 )
 from core.naify_file_io import storage_http_error
 from core.naify_logger import print_log, wait_for_logs
-from core.naify_paths import DATA_DIR, WEB_DIR, DEVELOPMENT_BUILD, ensure_data_dirs
+from core.naify_paths import DATA_DIR, WEB_DIR, DEVELOPMENT_BUILD, DEVELOPMENT_SOURCE, ensure_data_dirs
 from core.naify_regeneration import read_regeneration_metadata
 from core.naify_server import MANAGER_ORIGIN, begin_shutdown, open_manager, run_server, watch_manager
 
@@ -251,7 +251,7 @@ def get_server_status() -> dict[str, Any]:
         "compact_available": compact,
         "compact_error": getattr(app.state, "compact_error", None),
         "image_origin": "http://127.0.0.1" if compact else MANAGER_ORIGIN,
-        "development": DEVELOPMENT_BUILD,
+        "development": DEVELOPMENT_BUILD or DEVELOPMENT_SOURCE,
         "development_build": {"version": build.version, "number": build.number, "commit": build.commit[:7]} if build else None
     }
     return response
