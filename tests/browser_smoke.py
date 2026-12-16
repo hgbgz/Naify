@@ -143,6 +143,7 @@ def run() -> None:
                             page.locator("#" + prefix + "-filter-favorite").click()
                             expect(cards).to_have_count(1)
                             expect(cards.first).to_have_attribute(attr, "a" * 64)
+                            cards.first.scroll_into_view_if_needed()
                             expect(cards.first.locator("button[data-" + ("test" if tab == "test" else "cache") + "-action=delete]")).to_be_disabled()
                             cards.first.locator(".cache-favorite-button").click(force=True)
                             expect(cards).to_have_count(0)
@@ -150,6 +151,7 @@ def run() -> None:
                             page.locator("#" + prefix + "-filter-all").click()
                             expect(cards).to_have_count(2)
                             favorite = gallery.locator("figure[" + attr + "='" + "a" * 64 + "'] .cache-favorite-button")
+                            gallery.locator("figure[" + attr + "=\u0027" + "a" * 64 + "\u0027]").scroll_into_view_if_needed()
                             favorite.click(force=True)
                             expect(favorite).to_have_attribute("aria-pressed", "true")
                             page.locator("#" + prefix + "-filter-favorite").click()
@@ -158,7 +160,8 @@ def run() -> None:
                     assert page.locator("#dashboard-content").evaluate("(el) => getComputedStyle(el).scrollbarWidth") == "none"
                     assert page.locator("#cache-gallery-scroll").evaluate("(el) => getComputedStyle(el).overflowY") == "auto"
                     assert page.locator("#cache-gallery-scroll").evaluate("(el) => getComputedStyle(el).scrollbarWidth") == "thin"
-                    assert page.locator("#cache-gallery-scroll").evaluate("(el) => el.scrollHeight <= el.clientHeight")
+                    expect(page.locator("#cache-load-more")).to_have_count(0)
+                    expect(page.locator("#test-cache-more")).to_have_count(0)
                     page.locator("#tab-test").click()
                     page.locator("#test-prompt-tab-base").focus()
                     page.keyboard.press("ArrowRight")
@@ -211,6 +214,34 @@ def run() -> None:
                     assert small.locator("#dashboard-content").evaluate("(el) => getComputedStyle(el).scrollbarWidth") == "none"
                     assert small.locator("#cache-gallery-scroll").evaluate("(el) => getComputedStyle(el).scrollbarWidth") == "thin"
                     assert small.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                    # 많은 이미지의 전체 슬롯, 먼 위치 우선 로딩 및 스크롤 범위 유지 검증.
+                    if os.name == "nt":
+                        for name in ("cache", "test_cache"):
+                            root = Path(directory) / "Naify" / name
+                            for number in range(120):
+                                Image.new("RGB", (64, 64), "white").save(root / (f"{number:064x}" + ".webp"), "WEBP")
+                        page.locator("#tab-cache").click()
+                        page.locator("#cache-filter-all").click()
+                        page.locator("#refresh-cache").click()
+                        gallery = page.locator("#cache-gallery")
+                        expect(gallery.locator("figure[data-image-id]")).to_have_count(122)
+                        expect(gallery.locator(".cache-placeholder").first).to_be_attached()
+                        scroller = page.locator("#cache-gallery-scroll")
+                        height = scroller.evaluate("(el) => el.scrollHeight")
+                        assert height > scroller.evaluate("(el) => el.clientHeight")
+                        scroller.scroll_into_view_if_needed()
+                        gallery.locator("figure[data-image-id]").last.scroll_into_view_if_needed()
+                        expect(gallery.locator("figure[data-image-id]").last.locator("img.is-loaded")).to_be_visible()
+                        assert abs(scroller.evaluate("(el) => el.scrollHeight") - height) <= 2
+                        expect(gallery.locator(".cache-placeholder").first).to_be_attached()
+                        page.locator("#tab-test").click()
+                        page.locator("#test-cache-filter-all").click()
+                        page.locator("#test-cache-refresh").click()
+                        test_gallery = page.locator("#test-cache-gallery")
+                        expect(test_gallery.locator("figure[data-test-image-id]")).to_have_count(122)
+                        expect(test_gallery.locator(".cache-placeholder").first).to_be_attached()
+                        test_gallery.locator("figure[data-test-image-id]").last.scroll_into_view_if_needed()
+                        expect(test_gallery.locator("figure[data-test-image-id]").last.locator("img.is-loaded")).to_be_visible()
                     assert not errors, errors
                     mobile.close()
                     desktop.close()

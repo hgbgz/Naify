@@ -4,7 +4,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
         <title>Naify</title>
-        <link rel="stylesheet" href="/static/style.css?v=manager-ui-3">
+        <link rel="stylesheet" href="/static/style.css?v=manager-ui-4">
     </head>
     <body>
         <header class="page-header">
@@ -194,7 +194,7 @@
                                 </button>
                             </h2>
                         </div>
-                        <div id="api-key-fields" class="api-key-panel-content" hidden>
+                        <div id="api-key-fields" class="api-key-panel-content aligned-fields" hidden>
                             <p id="api-key-status" role="status">등록 상태 확인 중...</p>
                             <div class="settings-fields">
                                 <div>
@@ -243,9 +243,7 @@
                             </div>
                             <div id="cache-gallery-scroll" class="gallery-scroll" role="region" aria-label="생성된 이미지 썸네일 목록" tabindex="0">
                                 <div id="cache-gallery" class="cache-gallery"></div>
-                                <div id="cache-gallery-sentinel" aria-hidden="true" hidden></div>
                             </div>
-                            <button type="button" id="cache-load-more" class="secondary-button cache-load-more" hidden>더 보기</button>
                         </div>
                     </section>
                 </div>
@@ -437,7 +435,6 @@
                                 <button type="button" class="secondary-button" id="test-cache-filter-favorite" aria-pressed="false">즐겨찾기</button>
                             </div>
                             <div id="test-cache-gallery" class="cache-gallery test-cache-gallery"></div>
-                        <button type="button" id="test-cache-more" class="secondary-button cache-load-more" hidden>더 보기</button>
                     </section>
                 </div>
             </div>
@@ -544,6 +541,6 @@ NAI4.5 Danbooru英태그限,自然語·文·Base·화풍·품질禁
             <button type="button" id="revert-settings" class="secondary-button" disabled>되돌리기</button>
             <button type="button" id="save-button" disabled>설정 저장</button>
         </div>
-        <script src="/static/manager.js?v=manager-ui-3" defer></script>
+        <script src="/static/manager.js?v=manager-ui-4" defer></script>
     </body>
 </html>
