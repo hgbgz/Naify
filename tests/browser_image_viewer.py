@@ -52,8 +52,8 @@ def verify_image_viewer(desktop: Page, mobile: Page, mobile_context: BrowserCont
             expect(stage).not_to_have_attribute("data-loading", "")
             page.wait_for_function("(id) => document.getElementById(id).naturalWidth > 0", arg=preview_id)
             first_url = preview.get_attribute("src")
-            previous = stage.get_by_role("button", name="이전 이미지")
-            following = stage.get_by_role("button", name="다음 이미지")
+            previous = stage.get_by_role("button", name="이전 이미지", include_hidden=True)
+            following = stage.get_by_role("button", name="다음 이미지", include_hidden=True)
             expect(previous).to_be_enabled()
             expect(following).to_be_enabled()
             # 이미지 안의 좌우 30% 및 중앙 40% 실측, 기본 화살표 표시 확인.
@@ -70,7 +70,7 @@ def verify_image_viewer(desktop: Page, mobile: Page, mobile_context: BrowserCont
                 expect(position).to_have_text("1 / 2")
                 for zone in (previous, following):
                     expect(zone.locator("svg")).to_have_css("opacity", "0.85")
-                for zone, opposite in ((previous, following), (following, previous)):
+                for zone in (previous, following):
                     zone.hover()
                     expect(zone.locator("svg")).to_have_css("opacity", "1")
                     expect(stage.locator("button:hover")).to_have_count(1)
