@@ -187,6 +187,12 @@ function initializeDialogDismissal() {
     });
 }
 
+/** API 키 카드의 공통 접기 상태 및 접근성 동기화. */
+function setApiKeyExpanded(expanded) {
+    getInput("api-key-toggle").setAttribute("aria-expanded", String(expanded));
+    getInput("api-key-fields").hidden = !expanded;
+}
+
 function initializeTutorial() {
     const bubble = getInput("tutorial-dialog");
     const ring = getInput("tour-ring");
@@ -271,7 +277,7 @@ function initializeTutorial() {
         saving = false;
         selectTab("settings");
         setDashboardCollapsed(step === 3 ? false : wasCollapsed);
-        if (step === 0) keyStatus.closest("details").open = true;
+        if (step === 0) setApiKeyExpanded(true);
         if (step === 1) {
             collapsedSettings.delete("prompt");
             syncSettingsCollapse();
@@ -285,7 +291,7 @@ function initializeTutorial() {
         step = -1;
         bubble.hidden = ring.hidden = getInput("tour-pointer").hidden = true;
         observer.disconnect();
-        keyStatus.closest("details").open = wasKeyOpen;
+        setApiKeyExpanded(wasKeyOpen);
         if (wasPromptCollapsed) collapsedSettings.add("prompt");
         syncSettingsCollapse();
         setDashboardCollapsed(wasCollapsed);
@@ -299,7 +305,7 @@ function initializeTutorial() {
         if (step >= 0) return;
         opened = true;
         wasCollapsed = getInput("dashboard-overview").hidden;
-        wasKeyOpen = keyStatus.closest("details").open;
+        wasKeyOpen = !getInput("api-key-fields").hidden;
         wasPromptCollapsed = collapsedSettings.has("prompt");
         copied = false;
         getInput("tour-example-status").textContent = "";
@@ -476,7 +482,6 @@ function selectTab(name, focus = false) {
     if (name === currentTab && !focus && name !== "settings") return;
     const direction = nextIndex - previousIndex;
     currentTab = name;
-    getInput("dashboard-content").classList.toggle("cache-scrollbar", name === "cache");
     for (const tab of TAB_NAMES) {
         const selected = tab === name;
         const button = getInput("tab-" + tab);
@@ -490,6 +495,7 @@ function selectTab(name, focus = false) {
         if (selected && focus) button.focus();
     }
     if (name === "cache") {
+        updateGalleryHeight();
         updateCacheColumns();
         syncLiveGeneration();
         loadCacheGallery();
@@ -1219,6 +1225,18 @@ function calculateCacheColumns(width, gap, mobile, preferred) {
     return layout;
 }
 
+/** 현재 본문 가용 높이에 따른 썸네일 전용 스크롤 영역 크기 보정. */
+function updateGalleryHeight() {
+    if (currentTab !== "cache") return;
+    const content = getInput("dashboard-content");
+    const gallery = getInput("cache-gallery-scroll");
+    const height = Math.max(120, Math.floor(content.clientHeight * 0.65));
+    const value = height + "px";
+    if (gallery.style.getPropertyValue("--gallery-max-height") !== value) {
+        gallery.style.setProperty("--gallery-max-height", value);
+    }
+}
+
 /** 선택한 열 개수와 현재 갤러리의 가용 공간 동기화. */
 function updateCacheColumns() {
     const gallery = getInput("cache-gallery");
@@ -1247,7 +1265,9 @@ function initializeCacheColumns() {
     });
 
     cacheColumnObserver = new ResizeObserver(updateCacheColumns);
-    cacheColumnObserver.observe(getInput("cache-gallery-panel"));
+    cacheColumnObserver.observe(getInput("cache-gallery-scroll"));
+    const galleryHeightObserver = new ResizeObserver(updateGalleryHeight);
+    galleryHeightObserver.observe(getInput("dashboard-content"));
     window.addEventListener("resize", updateCacheColumns);
 }
 const regeneratedImageVersions = new Map();
@@ -1736,6 +1756,8 @@ function resetCacheGallery(preserveLive = false) {
     if (preserveLive && liveCard) gallery.replaceChildren(liveCard);
     else gallery.replaceChildren();
     getInput("cache-load-more").hidden = true;
+    getInput("cache-gallery-sentinel").hidden = true;
+    getInput("cache-gallery-scroll").scrollTop = 0;
 }
 
 /** 현재 표시 수 및 남은 이미지 수 안내. */
@@ -1744,6 +1766,7 @@ function syncGalleryMore() {
     const remaining = galleryImages.length - galleryRenderedCount;
     button.hidden = currentTab !== "cache" || remaining <= 0;
     button.disabled = galleryAppending;
+    getInput("cache-gallery-sentinel").hidden = button.hidden;
     button.textContent = "더 보기 · " + galleryRenderedCount + " / " + galleryImages.length;
 }
 
@@ -1786,8 +1809,9 @@ async function appendCacheGallery() {
             reusableCacheItems.clear();
             // 화면 안에 계속 남아 있는 더 보기 버튼의 다음 묶음 감지.
             if (galleryObserver && !getInput("cache-load-more").hidden) {
-                galleryObserver.unobserve(getInput("cache-load-more"));
-                galleryObserver.observe(getInput("cache-load-more"));
+                const sentinel = getInput("cache-gallery-sentinel");
+                galleryObserver.unobserve(sentinel);
+                galleryObserver.observe(sentinel);
             }
         }
     }
@@ -1830,8 +1854,8 @@ function initializeGalleryPagination() {
     button.addEventListener("click", appendCacheGallery);
     galleryObserver = new IntersectionObserver(entries => {
         if (entries.some(entry => entry.isIntersecting)) appendCacheGallery();
-    }, { rootMargin: "240px 0px" });
-    galleryObserver.observe(button);
+    }, { root: getInput("cache-gallery-scroll"), rootMargin: "240px 0px" });
+    galleryObserver.observe(getInput("cache-gallery-sentinel"));
 }
 
 /** 캐시 목록 조회 및 최신 요청의 응답만 반영. */
@@ -3430,6 +3454,7 @@ getInput("image-dialog-copy").addEventListener("click", async () => {
         showTemporaryStatus(getInput("image-dialog-status"), "경로 복사에 실패했습니다.");
     }
 });
+getInput("api-key-toggle").addEventListener("click", () => setApiKeyExpanded(getInput("api-key-fields").hidden));
 getInput("save-api-key").addEventListener("click", saveApiKey);
 getInput("refresh-cache").addEventListener("click", loadCacheGallery);
 getInput("clear-cache").addEventListener("click", clearAllCache);

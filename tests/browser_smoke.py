@@ -93,6 +93,11 @@ def run() -> None:
                     toggle = page.locator("#url_prompt_weight_enabled")
                     collapse = page.locator("#weight-collapse")
                     fields = page.locator("#weight-fields")
+                    expect(page.locator("#api-key-toggle")).to_have_attribute("aria-expanded", "false")
+                    page.locator("#api-key-toggle").click()
+                    expect(page.locator("#api-key-fields")).to_be_visible()
+                    page.locator("#api-key-toggle").click()
+                    expect(page.locator("#api-key-fields")).not_to_be_visible()
                     expect(toggle).to_have_attribute("aria-checked", "false")
                     assert collapse.evaluate("(el) => el.classList.contains('disclosure-button')")
                     assert page.locator("#weight-card").evaluate("(el) => getComputedStyle(el).padding") == page.locator(".api-key-panel").evaluate("(el) => getComputedStyle(el).padding")
@@ -149,6 +154,11 @@ def run() -> None:
                             expect(favorite).to_have_attribute("aria-pressed", "true")
                             page.locator("#" + prefix + "-filter-favorite").click()
                             expect(cards).to_have_count(1)
+                    page.locator("#tab-cache").click()
+                    assert page.locator("#dashboard-content").evaluate("(el) => getComputedStyle(el).scrollbarWidth") == "none"
+                    assert page.locator("#cache-gallery-scroll").evaluate("(el) => getComputedStyle(el).overflowY") == "auto"
+                    assert page.locator("#cache-gallery-scroll").evaluate("(el) => getComputedStyle(el).scrollbarWidth") == "thin"
+                    assert page.locator("#cache-gallery-scroll").evaluate("(el) => el.scrollHeight <= el.clientHeight")
                     page.locator("#tab-test").click()
                     page.locator("#test-prompt-tab-base").focus()
                     page.keyboard.press("ArrowRight")
@@ -197,6 +207,9 @@ def run() -> None:
                             expect(cards).to_have_count(1)
                             small.locator("#" + prefix + "-filter-all").click()
                             expect(cards).to_have_count(2)
+                    small.locator("#tab-cache").click()
+                    assert small.locator("#dashboard-content").evaluate("(el) => getComputedStyle(el).scrollbarWidth") == "none"
+                    assert small.locator("#cache-gallery-scroll").evaluate("(el) => getComputedStyle(el).scrollbarWidth") == "thin"
                     assert small.evaluate("document.documentElement.scrollWidth <= innerWidth")
                     assert not errors, errors
                     mobile.close()

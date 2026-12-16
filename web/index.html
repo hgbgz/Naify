@@ -4,7 +4,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
         <title>Naify</title>
-        <link rel="stylesheet" href="/static/style.css?v=manager-ui-2">
+        <link rel="stylesheet" href="/static/style.css?v=manager-ui-3">
     </head>
     <body>
         <header class="page-header">
@@ -185,18 +185,27 @@
                             </div>
                         </div>
                     </section>
-                    <details class="settings-card api-key-panel">
-                        <summary><span>NovelAI API 키 관리</span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
-                        <div class="api-key-panel-content">
+                    <section class="settings-card aligned-fields api-key-panel">
+                        <div class="card-heading">
+                            <h2>
+                                <button type="button" id="api-key-toggle" class="disclosure-button" aria-expanded="false" aria-controls="api-key-fields">
+                                    <span>NovelAI API 키 관리</span>
+                                    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                                </button>
+                            </h2>
+                        </div>
+                        <div id="api-key-fields" class="api-key-panel-content" hidden>
                             <p id="api-key-status" role="status">등록 상태 확인 중...</p>
-                            <div>
-                                <label for="api-key">새 API 키:</label>
-                                <input type="password" id="api-key" autocomplete="new-password" placeholder="새로운 NovelAI API 키 입력">
+                            <div class="settings-fields">
+                                <div>
+                                    <label for="api-key">새 API 키:</label>
+                                    <input type="password" id="api-key" autocomplete="new-password" placeholder="새로운 NovelAI API 키 입력">
+                                </div>
                             </div>
                             <button type="button" id="save-api-key">API 키 변경</button>
                             <p id="api-key-save-status" role="status"></p>
                         </div>
-                    </details>
+                    </section>
                     <div id="tour-rules"><span id="rules-status" role="status"></span><button id="tutorial-copy" type="button">출력 규칙 복사</button><textarea id="rules-manual" aria-label="직접 복사할 출력 규칙" readonly hidden></textarea></div>
                 </div>
                 <div class="tab-panel" id="panel-cache" role="tabpanel" aria-labelledby="tab-cache" hidden>
@@ -232,7 +241,10 @@
                                 <button type="button" class="secondary-button" id="cache-filter-all" aria-pressed="true">전체</button>
                                 <button type="button" class="secondary-button" id="cache-filter-favorite" aria-pressed="false">즐겨찾기</button>
                             </div>
-                            <div id="cache-gallery" class="cache-gallery"></div>
+                            <div id="cache-gallery-scroll" class="gallery-scroll" role="region" aria-label="생성된 이미지 썸네일 목록" tabindex="0">
+                                <div id="cache-gallery" class="cache-gallery"></div>
+                                <div id="cache-gallery-sentinel" aria-hidden="true" hidden></div>
+                            </div>
                             <button type="button" id="cache-load-more" class="secondary-button cache-load-more" hidden>더 보기</button>
                         </div>
                     </section>
@@ -532,6 +544,6 @@ NAI4.5 Danbooru英태그限,自然語·文·Base·화풍·품질禁
             <button type="button" id="revert-settings" class="secondary-button" disabled>되돌리기</button>
             <button type="button" id="save-button" disabled>설정 저장</button>
         </div>
-        <script src="/static/manager.js?v=manager-ui-2" defer></script>
+        <script src="/static/manager.js?v=manager-ui-3" defer></script>
     </body>
 </html>

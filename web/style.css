@@ -36,9 +36,9 @@
 /* 02. 기본 레이아웃. */
 * { box-sizing: border-box; scrollbar-width: none; }
 *::-webkit-scrollbar { display: none; }
-.dashboard-content.cache-scrollbar { scrollbar-width: thin; }
-.dashboard-content.cache-scrollbar::-webkit-scrollbar { display: block; width: 8px; }
-.dashboard-content.cache-scrollbar::-webkit-scrollbar-thumb { background: var(--control-border); border-radius: 8px; }
+.gallery-scroll { scrollbar-width: thin; scrollbar-color: var(--control-border) transparent; overflow-y: auto; overflow-x: hidden; }
+.gallery-scroll::-webkit-scrollbar { display: block; width: 8px; }
+.gallery-scroll::-webkit-scrollbar-thumb { background: var(--control-border); border-radius: var(--radius-control); }
 [hidden] { display: none !important; }
 body {
     margin: 0;
@@ -177,17 +177,27 @@ button svg { display: block; width: 18px; height: 18px; flex: 0 0 auto; aspect-r
 .resolution-controls input::-webkit-inner-spin-button { opacity: 1; }
 .resolution-controls button { padding: 0 8px; white-space: nowrap; }
 #prompt-fields .prompt-tabs { margin-bottom: 12px; }
-.api-key-panel summary, .image-metadata summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--accent-primary); cursor: pointer; font-size: 18px; font-weight: 600; list-style: none; }
-.api-key-panel summary::-webkit-details-marker, .image-metadata summary::-webkit-details-marker { display: none; }
-.api-key-panel summary svg, .image-metadata summary svg { width: 18px; height: 18px; flex: none; transition: transform var(--motion-normal); }
-.api-key-panel[open] summary svg, .image-metadata[open] summary svg { transform: rotate(180deg); }
+.image-metadata summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--accent-primary); cursor: pointer; font-size: 18px; font-weight: 600; list-style: none; }
+.image-metadata summary::-webkit-details-marker { display: none; }
+.image-metadata summary svg { width: 18px; height: 18px; flex: none; transition: transform var(--motion-normal); }
+.image-metadata[open] summary svg { transform: rotate(180deg); }
+.api-key-panel .card-heading h2 { width: 100%; }
 .api-key-panel-content { padding-top: var(--section-gap); }
-.api-key-panel-content > div { margin-bottom: var(--section-gap); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-#api-key { flex: 1 1 230px; width: min(100%,350px); }
-#api-key-status { color: var(--text-secondary); }
+.api-key-panel-content > .settings-fields { margin-bottom: var(--section-gap); }
+.api-key-panel-content > .settings-fields > div { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,250px); align-items: center; gap: 12px; }
+.api-key-panel-content label { margin: 0; }
+#api-key { width: 100%; }
+#api-key-status { margin-top: 0; color: var(--text-secondary); }
+@media (max-width: 768px) {
+    .api-key-panel-content > .settings-fields > div { grid-template-columns: minmax(0,1fr) minmax(0,52%); gap: 8px; }
+}
 
 /* 06. 캐시 관리 및 고밀도 갤러리. */
 .cache-gallery-content > p:first-child { margin-top: 0; }
+#cache-gallery-scroll { max-height: var(--gallery-max-height, 50dvh); padding: 2px; margin: 10px -2px 0; }
+#cache-gallery-scroll:focus-visible { outline: 2px solid var(--accent-secondary); outline-offset: 2px; }
+#cache-gallery { margin: 0; }
+#cache-gallery-sentinel { height: 1px; }
 .cache-gallery-actions { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 10px; margin: 14px 0; }
 .favorite-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .favorite-filter button[aria-pressed="true"] { border-color: currentColor; font-weight: 700; }
