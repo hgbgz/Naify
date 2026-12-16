@@ -55,8 +55,7 @@
     .cache-gallery figure { padding: 2px; border-radius: 5px; --thumbnail-action-height: 30px; }
     #cache-gallery figure { --thumbnail-action-gap: 2px; }
     #cache-gallery { margin-inline: 0; }
-    .cache-thumbnail-actions { gap: 2px; margin-top: 2px; }
-    .cache-action-button { min-height: 30px; height: 30px; }
+    .cache-thumbnail-actions { gap: 2px; }
     .cache-action-button svg { width: 14px; height: 14px; }
     .server-log-actions { width: 100%; justify-content: space-between; }
     .image-dialog { padding: 14px; }

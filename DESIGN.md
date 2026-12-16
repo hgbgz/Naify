@@ -37,7 +37,7 @@ web/styles/tokens.css의 :root 토큰을 사용한다.
 ## 6. 버튼
 - 기본 실행 버튼은 data-button="primary", 보조·위험 버튼은 secondary·danger 선언 사용. 동적 버튼은 createButton 사용. 아이콘은 data-icon 선언 및 공통 SVG 생성기 사용. 탭·접기·이미지 링크 등 역할 특화 컨트롤은 해당 컴포넌트 규칙 적용.
 - 같은 계층의 버튼 높이, 글자 크기 및 여백 통일. 색상만으로 상태 구분 금지.
-- 밀집 도구 모음의 기존 예외는 유지. 독자적인 버튼 디자인 지양.
+- 썸네일 버튼은 공통 cache-action-button 크기 및 secondary/danger 유형 사용. 삭제는 danger. 조작 배치는 공통 equal/text-icon 레이아웃 사용. 독자적인 버튼 디자인 지양.
 
 ## 7. 입력 컨트롤
 - 기본 HTML 입력과 공통 스타일 우선. 일반 설정은 좌측 라벨, 우측 입력. 일반·테스트 생성 입력은 generation-fields-template 단일 정의 사용.

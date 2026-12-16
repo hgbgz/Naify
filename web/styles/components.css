@@ -24,12 +24,12 @@ button:active:not(:disabled) { transform: scale(.98); }
 button:disabled { opacity: .45; cursor: not-allowed; }
 button:disabled:hover { transform: none; }
 button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent-secondary); outline-offset: 2px; }
-.secondary-button, .danger-button, .cache-action-button {
+.secondary-button, .danger-button {
     background: var(--bg-button); border-color: var(--control-border); color: var(--text-primary);
 }
-.secondary-button:hover, .danger-button:hover, .cache-action-button:hover { background: var(--bg-hover); }
-.danger-button, #preset-delete, .cache-action-button[data-cache-action="delete"] { color: var(--color-error); }
-.current-action, .cache-action-button[data-cache-action="current"] { color: var(--accent-primary); }
+.secondary-button:hover, .danger-button:hover { background: var(--bg-hover); }
+.danger-button { color: var(--color-error); }
+.current-action { color: var(--accent-primary); }
 .icon-button, .cache-toolbar-icon { width: var(--control-height); height: var(--control-height); padding: 0; flex: 0 0 auto; }
 button svg { display: block; width: 18px; height: 18px; flex: 0 0 auto; aspect-ratio: 1; max-width: 100%; }
 .inline-control { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; }
@@ -114,8 +114,10 @@ button svg { display: block; width: 18px; height: 18px; flex: 0 0 auto; aspect-r
 .cache-image-link:hover { background: transparent; }
 .cache-image-link:active:not(:disabled) { transform: none; }
 .cache-gallery img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 4px; background: var(--bg-input); }
-.cache-thumbnail-actions { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 3px; margin-top: 4px; }
-.cache-action-button { min-width: 0; min-height: 32px; height: 32px; padding: 0; border-radius: 4px; }
+.cache-thumbnail-actions { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 3px; margin-top: var(--thumbnail-action-gap); }
+.cache-thumbnail-actions[data-layout="text-icon"] { grid-template-columns: minmax(0,1fr) var(--thumbnail-action-height); }
+.cache-thumbnail-actions[data-layout="text-icon"] button { font-size: 12px; padding: 0 4px; white-space: normal; }
+.cache-action-button { min-width: 0; min-height: var(--thumbnail-action-height); height: var(--thumbnail-action-height); padding: 0; border-radius: 4px; }
 .cache-action-button svg { width: 17px; height: 17px; }
 .regeneration-label { display: none; position: absolute; inset: auto 2px 2px; text-align: center; padding: 2px; border-radius: 4px; font-size: 10px; background: var(--bg-active-generation); color: white; pointer-events: none; }
 .regenerating .regeneration-label { display: block; }
@@ -136,11 +138,11 @@ button svg { display: block; width: 18px; height: 18px; flex: 0 0 auto; aspect-r
 .cache-generation-finished { animation: cache-finished var(--motion-slide) var(--motion-ease); }
 
 /* 이미지 즐겨찾기 표시 및 모바일 접근성. */
-.cache-thumbnail, .test-favorite-thumbnail { position: relative; }
+.cache-thumbnail { position: relative; }
 .cache-favorite-button { position: absolute; top: 5px; right: 5px; z-index: 2; width: 32px; height: 32px; min-height: 0; padding: 0; border: 0; border-radius: 0; color: white; background: transparent; opacity: 0; transition: opacity var(--motion-fast); }
 .cache-favorite-button:hover, .cache-favorite-button:active, .cache-favorite-button:disabled:hover { background: transparent; }
 .cache-favorite-button svg { width: 26px; height: 26px; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 85%)); }
-.cache-thumbnail:hover .cache-favorite-button, .test-favorite-thumbnail:hover .cache-favorite-button, .cache-favorite-button:focus-visible, .cache-favorite-button.is-favorite { opacity: 1; }
+.cache-thumbnail:hover .cache-favorite-button, .cache-favorite-button:focus-visible, .cache-favorite-button.is-favorite { opacity: 1; }
 .cache-favorite-button.is-favorite { color: var(--color-favorite); }
 
 /* 08. 공통 모달 및 이미지 상세. */

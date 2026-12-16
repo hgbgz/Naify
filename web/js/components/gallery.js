@@ -74,10 +74,9 @@ export class Gallery {
             const id = slot.dataset[this.#options.idKey];
             const image = this.#options.getImage?.(id) ?? this.#images.get(id);
             if (!image) continue;
-            const card = this.#options.createThumbnail(image);
-            slot.className = card.className;
+            slot.classList.remove("cache-placeholder");
             slot.removeAttribute("aria-label");
-            slot.replaceChildren(...card.childNodes);
+            this.#options.populateThumbnail(slot, image);
             this.#options.onHydrate?.(slot);
             changed = true;
         }
