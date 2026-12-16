@@ -100,6 +100,9 @@ def run() -> None:
                     expect(page.locator("#api-key-fields")).not_to_be_visible()
                     expect(toggle).to_have_attribute("aria-checked", "false")
                     assert collapse.evaluate("(el) => el.classList.contains('disclosure-button')")
+                    expect(page.locator("[data-frame-mounted=true]")).to_have_count(13)
+                    assert page.locator("[data-frame-mounted=true]").evaluate_all("(frames) => frames.every(frame => frame.querySelectorAll(':scope > .frame-heading').length === 1)")
+                    assert page.locator("#weight-card .frame-heading h2").evaluate("(el) => getComputedStyle(el).fontSize") == page.locator(".api-key-panel .frame-heading h2").evaluate("(el) => getComputedStyle(el).fontSize")
                     assert page.locator("#weight-card").evaluate("(el) => getComputedStyle(el).padding") == page.locator(".api-key-panel").evaluate("(el) => getComputedStyle(el).padding")
                     expect(collapse).to_be_disabled()
                     expect(fields).not_to_be_visible()
@@ -213,6 +216,8 @@ def run() -> None:
                     small.locator("#tab-cache").click()
                     assert small.locator("#dashboard-content").evaluate("(el) => getComputedStyle(el).scrollbarWidth") == "none"
                     assert small.locator("#cache-gallery-scroll").evaluate("(el) => getComputedStyle(el).scrollbarWidth") == "thin"
+                    expect(small.locator("[data-frame-mounted=true]")).to_have_count(13)
+                    assert small.locator("[data-frame-mounted=true]").evaluate_all("(frames) => frames.every(frame => frame.querySelectorAll(':scope > .frame-heading').length === 1)")
                     assert small.evaluate("document.documentElement.scrollWidth <= innerWidth")
                     # 많은 이미지의 전체 슬롯, 먼 위치 우선 로딩 및 스크롤 범위 유지 검증.
                     if os.name == "nt":

@@ -4,7 +4,11 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
         <title>Naify</title>
-        <link rel="stylesheet" href="/static/style.css?v=manager-ui-4">
+        <link rel="stylesheet" href="/static/styles/tokens.css?v=manager-ui-5">
+        <link rel="stylesheet" href="/static/styles/base.css?v=manager-ui-5">
+        <link rel="stylesheet" href="/static/styles/components.css?v=manager-ui-5">
+        <link rel="stylesheet" href="/static/styles/layout.css?v=manager-ui-5">
+        <link rel="stylesheet" href="/static/styles/responsive.css?v=manager-ui-5">
     </head>
     <body>
         <header class="page-header">
@@ -64,8 +68,8 @@
             </nav>
             <div id="dashboard-content" class="dashboard-content">
                 <div class="tab-panel" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings">
-                    <section class="settings-card preset-panel">
-                        <div class="card-heading preset-heading"><h2>설정 프리셋</h2><span id="preset-count" class="muted">—</span></div>
+                    <section data-frame class="preset-panel">
+                        <div data-frame-heading class="preset-heading"><span data-frame-title>설정 프리셋</span><span id="preset-count" class="muted">—</span></div>
                         <div class="preset-controls">
                             <select id="preset-select" aria-label="설정 프리셋 선택"></select>
                             <div class="preset-actions">
@@ -78,14 +82,14 @@
                     </section>
                     <div class="settings-grid">
 
-                        <section class="settings-card collapsible-settings-card">
-                            <h2 class="settings-card-heading">
+                        <section data-frame class="collapsible-settings-card">
+                            <div data-frame-heading data-frame-spacing="normal"><span data-frame-title class="settings-card-heading">
                                 <span class="settings-static-title">프롬프트 설정</span>
                                 <button type="button" id="prompt-toggle" class="settings-collapse-button disclosure-button" aria-expanded="true" aria-controls="prompt-fields">
                                     <span>프롬프트 설정</span>
-                                    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                                    
                                 </button>
-                            </h2>
+                            </span></div>
                             <div class="settings-fields" id="prompt-fields">
                                 <div class="prompt-tabs" role="tablist" aria-label="프롬프트 종류">
                                     <button type="button" role="tab" id="prompt-tab-base" aria-selected="true" aria-controls="prompt-panel-base">Base Prompt</button>
@@ -101,16 +105,16 @@
                             </div>
                         </section>
 
-                        <section class="settings-card aligned-fields collapsible-settings-card">
-                            <h2 class="settings-card-heading">
+                        <section data-frame class="aligned-fields collapsible-settings-card">
+                            <div data-frame-heading data-frame-spacing="normal"><span data-frame-title class="settings-card-heading">
                                 <span class="settings-static-title">이미지 생성 설정</span>
                                 <button type="button" id="generation-toggle" class="settings-collapse-button disclosure-button" aria-expanded="true" aria-controls="generation-fields">
                                     <span>이미지 생성 설정</span>
-                                    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                                    
                                 </button>
-                            </h2>
+                            </span></div>
                             <div class="settings-fields" id="generation-fields">
-                                <div>
+                                <div data-field>
                                     <label for="model">생성 모델:</label>
                                     <select id="model">
                                         <option value="nai-diffusion-4-5-full">NAI Diffusion 4.5 Full</option>
@@ -128,9 +132,9 @@
                                         <button type="button" id="swap-resolution" class="secondary-button" title="너비와 높이 반전" disabled>반전</button>
                                     </div>
                                 </div>
-                                <div><label for="steps">생성 단계(Steps):</label> <input type="number" id="steps" min="1" max="50" value="28"></div>
-                                <div><label for="prompt_guidance">프롬프트 가이던스:</label> <input type="number" id="prompt_guidance" min="0" max="10" step="0.1" value="7"></div>
-                                <div>
+                                <div data-field><label for="steps">생성 단계(Steps):</label> <input type="number" id="steps" min="1" max="50" value="28"></div>
+                                <div data-field><label for="prompt_guidance">프롬프트 가이던스:</label> <input type="number" id="prompt_guidance" min="0" max="10" step="0.1" value="7"></div>
+                                <div data-field>
                                     <label for="sampler">샘플러:</label>
                                     <select id="sampler">
                                         <option value="k_euler_ancestral">Euler Ancestral</option>
@@ -141,8 +145,8 @@
                                         <option value="k_dpmpp_sde">DPM++ SDE</option>
                                     </select>
                                 </div>
-                                <div><label for="prompt_guidance_rescale">가이던스 리스케일:</label> <input type="number" id="prompt_guidance_rescale" min="0" max="1" step="0.01" value="0.4"></div>
-                                <div>
+                                <div data-field><label for="prompt_guidance_rescale">가이던스 리스케일:</label> <input type="number" id="prompt_guidance_rescale" min="0" max="1" step="0.01" value="0.4"></div>
+                                <div data-field>
                                     <label for="noise_schedule">노이즈 스케줄:</label>
                                     <select id="noise_schedule">
                                         <option value="karras">Karras</option>
@@ -155,49 +159,19 @@
                         </section>
                     </div>
 
-                    <section class="settings-card aligned-fields weight-card weight-off" id="weight-card">
-                        <div class="card-heading weight-heading">
-                            <h2>
-                                <button type="button" id="weight-collapse" class="weight-heading-toggle disclosure-button" aria-expanded="false" aria-controls="weight-fields" disabled>
-                                    <span>URL 프롬프트 가중치</span>
-                                    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-                                </button>
-                            </h2>
-                            <button type="button" class="help-icon weight-info" aria-label="가중치 적용 조건" aria-describedby="weight-warning" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg></button>
-                            <span class="tooltip weight-warning" id="weight-warning" role="tooltip">프롬프트에 가중치 문법(::) 포함 시 작동하지 않음</span>
-                            <button type="button" class="secondary-button state-switch weight-switch" id="url_prompt_weight_enabled" value="false" role="switch" aria-label="URL 프롬프트 가중치" aria-checked="false">OFF</button>
-                        </div>
-                        <p class="muted weight-summary" id="weight-summary" hidden></p>
-                        <div id="weight-fields" class="settings-fields weight-fields" hidden>
-                            <div>
-                                <label for="url_prompt_weight">공통 프롬프트:</label>
-                                <div class="range-number-controls">
-                                    <input type="range" id="url_prompt_weight-range" min="0" max="10" step="0.1" value="1.0" aria-label="공통 프롬프트 가중치 슬라이더">
-                                    <input type="number" id="url_prompt_weight" min="0" max="10" step="0.1" value="1.0" required>
-                                </div>
-                            </div>
-                            <div>
-                                <label for="url_character_weight">캐릭터 프롬프트:</label>
-                                <div class="range-number-controls">
-                                    <input type="range" id="url_character_weight-range" min="0" max="10" step="0.1" value="1.0" aria-label="캐릭터 프롬프트 가중치 슬라이더">
-                                    <input type="number" id="url_character_weight" min="0" max="10" step="0.1" value="1.0" required>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-                    <section class="settings-card aligned-fields api-key-panel">
-                        <div class="card-heading">
-                            <h2>
+                    <div data-weight-card></div>
+                    <section data-frame class="aligned-fields api-key-panel">
+                        <div data-frame-heading class=""><span data-frame-title>
                                 <button type="button" id="api-key-toggle" class="disclosure-button" aria-expanded="false" aria-controls="api-key-fields">
                                     <span>NovelAI API 키 관리</span>
-                                    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                                    
                                 </button>
-                            </h2>
+                            </span>
                         </div>
                         <div id="api-key-fields" class="api-key-panel-content aligned-fields" hidden>
                             <p id="api-key-status" role="status">등록 상태 확인 중...</p>
                             <div class="settings-fields">
-                                <div>
+                                <div data-field>
                                     <label for="api-key">새 API 키:</label>
                                     <input type="password" id="api-key" autocomplete="new-password" placeholder="새로운 NovelAI API 키 입력">
                                 </div>
@@ -209,16 +183,16 @@
                     <div id="tour-rules"><span id="rules-status" role="status"></span><button id="tutorial-copy" type="button">출력 규칙 복사</button><textarea id="rules-manual" aria-label="직접 복사할 출력 규칙" readonly hidden></textarea></div>
                 </div>
                 <div class="tab-panel" id="panel-cache" role="tabpanel" aria-labelledby="tab-cache" hidden>
-                    <section class="settings-card aligned-fields cache-settings-panel">
-                        <h2>캐시 설정</h2>
+                    <section data-frame class="aligned-fields cache-settings-panel">
+                        <div data-frame-heading data-frame-spacing="normal"><span data-frame-title>캐시 설정</span></div>
                         <div class="settings-fields">
-                            <div><label for="max_cache_size">최대 캐시 용량(MB):</label> <input type="number" id="max_cache_size" min="1" step="any"></div>
-                            <div><label for="webp_quality">WebP 압축 품질(Q):</label> <input type="number" id="webp_quality" min="1" max="100" value="90"></div>
+                            <div data-field><label for="max_cache_size">최대 캐시 용량(MB):</label> <input type="number" id="max_cache_size" min="1" step="any"></div>
+                            <div data-field><label for="webp_quality">WebP 압축 품질(Q):</label> <input type="number" id="webp_quality" min="1" max="100" value="90"></div>
                         </div>
                         <p class="muted cache-policy-hint">최대 캐시 용량을 초과하면 오래된 이미지부터 자동으로 삭제돼요.</p>
                     </section>
-                    <section class="settings-card cache-gallery-panel" id="cache-gallery-panel">
-                        <h2>생성된 이미지</h2>
+                    <section data-frame class="cache-gallery-panel" id="cache-gallery-panel">
+                        <div data-frame-heading data-frame-spacing="normal"><span data-frame-title>생성된 이미지</span></div>
                         <div class="cache-gallery-content">
                             <p id="cache-status" role="status">이미지 목록을 확인하는 중...</p>
                             <div class="cache-meter" role="progressbar" id="cache-meter" aria-label="캐시 사용량" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="cache-meter-fill"></div></div>
@@ -248,9 +222,8 @@
                     </section>
                 </div>
                 <div class="tab-panel" id="panel-logs" role="tabpanel" aria-labelledby="tab-logs" hidden>
-                    <section class="settings-card server-log-panel" aria-labelledby="server-log-title">
-                        <div class="card-heading server-log-header">
-                            <h2 id="server-log-title">실시간 서버 로그</h2>
+                    <section data-frame class="server-log-panel" aria-labelledby="server-log-title">
+                        <div data-frame-heading class="server-log-header"><span data-frame-title id="server-log-title">실시간 서버 로그</span>
                             <div class="server-log-actions">
                                 <label class="inline-control" for="log-filter">종류
                                     <select id="log-filter">
@@ -274,9 +247,8 @@
                 <div class="tab-panel" id="panel-test" role="tabpanel" aria-labelledby="tab-test" hidden>
                     <div class="test-workspace">
                         <div class="test-inputs">
-                            <section class="settings-card">
-                                <div class="card-heading test-prompt-heading">
-                                    <h2>테스트 프롬프트</h2>
+                            <section data-frame class="">
+                                <div data-frame-heading class="test-prompt-heading"><span data-frame-title>테스트 프롬프트</span>
                                     <div class="test-preset-actions">
                                         <button type="button" id="test-load-preset" class="secondary-button" disabled>프리셋 불러오기</button>
                                         <button type="button" id="test-export-preset" class="secondary-button" disabled>프리셋으로 내보내기</button>
@@ -316,46 +288,17 @@
                                     <p id="test-url-status" role="status"></p>
                                 </div>
                             </section>
-                            <section class="settings-card aligned-fields compact-fields weight-card weight-off" id="test-weight-card">
-                                <div class="card-heading weight-heading">
-                                    <h2>
-                                        <button type="button" id="test-weight-collapse" class="weight-heading-toggle disclosure-button" aria-expanded="false" aria-controls="test-weight-fields" disabled>
-                                            <span>URL 프롬프트 가중치</span>
-                                            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-                                        </button>
-                                    </h2>
-                                    <button type="button" class="help-icon weight-info" aria-label="가중치 적용 조건" aria-describedby="test-weight-warning" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg></button>
-                                    <span class="tooltip weight-warning" id="test-weight-warning" role="tooltip">프롬프트에 가중치 문법(::) 포함 시 작동하지 않음</span>
-                                    <button type="button" class="secondary-button state-switch weight-switch" id="test-url_prompt_weight_enabled" value="false" role="switch" aria-label="URL 프롬프트 가중치" aria-checked="false">OFF</button>
-                                </div>
-                                <p class="muted weight-summary" id="test-weight-summary" hidden></p>
-                                <div id="test-weight-fields" class="settings-fields weight-fields" hidden>
-                                    <div>
-                                        <label for="test-url_prompt_weight">공통 프롬프트:</label>
-                                        <div class="range-number-controls">
-                                            <input type="range" id="test-url_prompt_weight-range" min="0" max="10" step="0.1" value="1.0" aria-label="공통 프롬프트 가중치 슬라이더">
-                                            <input type="number" id="test-url_prompt_weight" min="0" max="10" step="0.1" value="1.0" required>
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <label for="test-url_character_weight">캐릭터 프롬프트:</label>
-                                        <div class="range-number-controls">
-                                            <input type="range" id="test-url_character_weight-range" min="0" max="10" step="0.1" value="1.0" aria-label="캐릭터 프롬프트 가중치 슬라이더">
-                                            <input type="number" id="test-url_character_weight" min="0" max="10" step="0.1" value="1.0" required>
-                                        </div>
-                                    </div>
-                                </div>
-                            </section>
-                            <section class="settings-card aligned-fields compact-fields test-generation-settings">
-                                <h2 class="test-settings-heading">
+                            <div data-weight-card data-prefix="test-" data-compact></div>
+                            <section data-frame class="aligned-fields compact-fields test-generation-settings">
+                                <div data-frame-heading data-frame-spacing="flush"><span data-frame-title class="test-settings-heading">
                                     <button type="button" id="test-settings-toggle" class="disclosure-button" aria-expanded="true" aria-controls="test-generation-fields">
                                         <span>이미지 생성 설정</span>
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                        
                                     </button>
-                                </h2>
+                                </span></div>
                                 <p id="test-settings-summary" class="muted" hidden></p>
                                 <div class="settings-fields" id="test-generation-fields">
-                        <div>
+                        <div data-field>
                             <label for="test-model">생성 모델:</label>
                             <select id="test-model">
                                 <option value="nai-diffusion-4-5-full">NAI Diffusion 4.5 Full</option>
@@ -373,9 +316,9 @@
                                 <button type="button" id="test-swap-resolution" class="secondary-button" title="너비와 높이 반전">반전</button>
                             </div>
                         </div>
-                        <div><label for="test-steps">생성 단계(Steps):</label> <input type="number" id="test-steps" min="1" max="50" value="28"></div>
-                        <div><label for="test-prompt_guidance">프롬프트 가이던스:</label> <input type="number" id="test-prompt_guidance" min="0" max="10" step="0.1" value="7"></div>
-                        <div>
+                        <div data-field><label for="test-steps">생성 단계(Steps):</label> <input type="number" id="test-steps" min="1" max="50" value="28"></div>
+                        <div data-field><label for="test-prompt_guidance">프롬프트 가이던스:</label> <input type="number" id="test-prompt_guidance" min="0" max="10" step="0.1" value="7"></div>
+                        <div data-field>
                             <label for="test-sampler">샘플러:</label>
                             <select id="test-sampler">
                                 <option value="k_euler_ancestral">Euler Ancestral</option>
@@ -386,8 +329,8 @@
                                 <option value="k_dpmpp_sde">DPM++ SDE</option>
                             </select>
                         </div>
-                        <div><label for="test-prompt_guidance_rescale">가이던스 리스케일:</label> <input type="number" id="test-prompt_guidance_rescale" min="0" max="1" step="0.01" value="0.4"></div>
-                        <div>
+                        <div data-field><label for="test-prompt_guidance_rescale">가이던스 리스케일:</label> <input type="number" id="test-prompt_guidance_rescale" min="0" max="1" step="0.01" value="0.4"></div>
+                        <div data-field>
                             <label for="test-noise_schedule">노이즈 스케줄:</label>
                             <select id="test-noise_schedule">
                                 <option value="karras">Karras</option>
@@ -400,8 +343,8 @@
                             </section>
                         </div>
                         <div id="test-result-home" class="test-result-home">
-                            <section class="settings-card test-result-card" id="test-result-card" tabindex="-1">
-                                <h2>생성 결과</h2>
+                            <section data-frame class="test-result-card" id="test-result-card" tabindex="-1">
+                                <div data-frame-heading data-frame-spacing="normal"><span data-frame-title>생성 결과</span></div>
                                 <div class="test-result-preview">
                                     <button type="button" id="test-result-open" aria-label="테스트 생성 결과 상세 보기" disabled hidden><img id="test-result-image" alt="테스트 생성 이미지"></button>
                                     <p id="test-result-empty" class="muted">생성된 이미지가 여기에 표시돼요.</p>
@@ -415,15 +358,14 @@
                             </section>
                         </div>
                     </div>
-                    <section class="settings-card test-cache-panel">
-                        <div class="card-heading test-cache-heading">
-                            <h2>테스트 캐시 관리</h2>
+                    <section data-frame class="test-cache-panel">
+                        <div data-frame-heading class="test-cache-heading"><span data-frame-title>테스트 캐시 관리</span>
                             <div class="cache-toolbar-buttons">
                                 <button type="button" id="test-cache-refresh" class="secondary-button cache-toolbar-icon" title="목록 새로고침" aria-label="테스트 목록 새로고침"></button>
                                 <button type="button" id="test-cache-clear" class="danger-button cache-toolbar-icon" title="테스트 이미지 전체 삭제" aria-label="테스트 이미지 전체 삭제" disabled></button>
                             </div>
                         </div>
-                        <div class="aligned-fields"><div class="settings-fields"><div><label for="test_webp_quality">WebP 압축 품질(Q):</label> <input type="number" id="test_webp_quality" min="1" max="100" value="90"></div></div></div>
+                        <div class="aligned-fields"><div class="settings-fields"><div data-field><label for="test_webp_quality">WebP 압축 품질(Q):</label> <input type="number" id="test_webp_quality" min="1" max="100" value="90"></div></div></div>
                         <p class="muted">설정 저장 없이 다음 테스트 생성부터 적용돼요.</p>
                         <p id="test-cache-status" role="status">테스트 이미지 목록을 확인하는 중...</p>
                         <div class="cache-meter" id="test-cache-meter" role="progressbar" aria-label="테스트 캐시 사용량" aria-valuemin="0" aria-valuemax="100"><div id="test-cache-meter-fill"></div></div>
@@ -541,6 +483,39 @@ NAI4.5 Danbooru英태그限,自然語·文·Base·화풍·품질禁
             <button type="button" id="revert-settings" class="secondary-button" disabled>되돌리기</button>
             <button type="button" id="save-button" disabled>설정 저장</button>
         </div>
-        <script src="/static/manager.js?v=manager-ui-4" defer></script>
+        <template id="frame-heading-template"><div class="card-heading frame-heading"><h2></h2></div></template>
+        <template id="field-template"><div class="field-row"></div></template>
+        <template id="weight-card-template">
+<section data-frame class="aligned-fields weight-card weight-off" id="weight-card">
+                        <div data-frame-heading class="weight-heading"><span data-frame-title>
+                                <button type="button" id="weight-collapse" class="weight-heading-toggle disclosure-button" aria-expanded="false" aria-controls="weight-fields" disabled>
+                                    <span>URL 프롬프트 가중치</span>
+                                    
+                                </button>
+                            </span>
+                            <button type="button" class="help-icon weight-info" aria-label="가중치 적용 조건" aria-describedby="weight-warning" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg></button>
+                            <span class="tooltip weight-warning" id="weight-warning" role="tooltip">프롬프트에 가중치 문법(::) 포함 시 작동하지 않음</span>
+                            <button type="button" class="secondary-button state-switch weight-switch" id="url_prompt_weight_enabled" value="false" role="switch" aria-label="URL 프롬프트 가중치" aria-checked="false">OFF</button>
+                        </div>
+                        <p class="muted weight-summary" id="weight-summary" hidden></p>
+                        <div id="weight-fields" class="settings-fields weight-fields" hidden>
+                            <div data-field>
+                                <label for="url_prompt_weight">공통 프롬프트:</label>
+                                <div class="range-number-controls">
+                                    <input type="range" id="url_prompt_weight-range" min="0" max="10" step="0.1" value="1.0" aria-label="공통 프롬프트 가중치 슬라이더">
+                                    <input type="number" id="url_prompt_weight" min="0" max="10" step="0.1" value="1.0" required>
+                                </div>
+                            </div>
+                            <div data-field>
+                                <label for="url_character_weight">캐릭터 프롬프트:</label>
+                                <div class="range-number-controls">
+                                    <input type="range" id="url_character_weight-range" min="0" max="10" step="0.1" value="1.0" aria-label="캐릭터 프롬프트 가중치 슬라이더">
+                                    <input type="number" id="url_character_weight" min="0" max="10" step="0.1" value="1.0" required>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+        </template>
+        <script type="module" src="/static/manager.js?v=manager-ui-5"></script>
     </body>
 </html>

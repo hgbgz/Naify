@@ -1,0 +1,34 @@
+/* 01. VS Code 다크 테마 및 공통 디자인 토큰. */
+:root {
+    color-scheme: dark;
+    --bg-main: #252526;
+    --bg-card: #2d2d30;
+    --bg-input: #1e1e1e;
+    --bg-button: #3e3e42;
+    --bg-hover: #4a4a50;
+    --accent-hover: #f0e6b2;
+    --color-favorite: #f5c542;
+    --bg-active-generation: #26473f;
+    --color-generation-fill: #1b9d62;
+    --text-primary: #d4d4d4;
+    --text-secondary: #a8a8a8;
+    --accent-primary: #dcdcaa;
+    --accent-secondary: #9cdcfe;
+    --color-success: #4ec9b0;
+    --color-error: #ff7777;
+    --color-warning: #ce9178;
+    --border-color: #3e3e42;
+    --control-border: #535358;
+    --radius-card: 12px;
+    --radius-control: 6px;
+    --card-padding: 20px;
+    --section-gap: 16px;
+    --control-height: 40px;
+    --text-small: 12px;
+    --motion-fast: .1s;
+    --motion-normal: .2s;
+    --motion-slide: .24s;
+    --motion-ease: cubic-bezier(.2,.75,.25,1);
+    --cache-columns: 4;
+    --save-space: 0px;
+}

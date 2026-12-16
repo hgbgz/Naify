@@ -6,12 +6,12 @@
 - 동일 역할의 컴포넌트는 동일 외형과 동작 유지.
 
 ## 2. 기존 컴포넌트 우선
-- 구현 전 web/index.html, web/style.css, web/manager.js 관련 코드 확인.
-- 기존 클래스 재사용 → 공통 스타일 확장 → 기존 토큰을 이용한 신규 컴포넌트 순으로 검토.
+- 구현 전 web/index.html, web/js/components/, web/styles/ 관련 코드 및 ARCHITECTURE.md 확인.
+- 기존 공통 컴포넌트 → 공통 컴포넌트 확장 → 기존 토큰을 이용한 신규 공통 컴포넌트 순으로 검토. 동일 역할의 UI 구조 독자 구현 금지.
 - 동일 기능별 독립 스타일 반복 금지. 독립 디자인은 기존 방식으로 불가능한 경우에만 허용.
 
 ## 3. 디자인 토큰
-style.css의 :root 토큰을 사용한다.
+web/styles/tokens.css의 :root 토큰을 사용한다.
 - 배경: --bg-main, --bg-card, --bg-input, --bg-button, --bg-hover.
 - 텍스트: --text-primary, --text-secondary.
 - 강조: --accent-primary, --accent-secondary, --accent-hover.
@@ -24,7 +24,7 @@ style.css의 :root 토큰을 사용한다.
 기존 의미의 색상과 수치를 하드코딩하지 않는다. 공통 사용이 필요한 경우에만 새 토큰 추가.
 
 ## 4. 프레임과 카드
-- .settings-card, .card-heading, h2 공통 스타일 사용.
+- 일반 프레임은 data-frame 및 공통 Frame 헤더 템플릿 사용. 신규 카드 헤더 직접 구현 금지. 기존 .settings-card, .card-heading은 컴포넌트가 부여.
 - 설정 행은 .aligned-fields 및 .settings-fields, 좁은 카드의 밀집 배치는 .compact-fields 사용.
 - 동일 계층의 여백, 테두리, 모서리, 제목 통일. 불필요한 카드 중첩 금지.
 - 비활성 카드의 어두운 배경 허용. 재활성화 컨트롤은 가독성 유지.
@@ -80,7 +80,7 @@ style.css의 :root 토큰을 사용한다.
 - 기존 저장·되돌리기·변경 개수 체계에 신규 설정 연동.
 - 미저장 설정 임의 서버 반영 금지. 프리셋 전환·복원·테스트 설정 동기화.
 - 일반/테스트 독립성, 탭 입력 및 SSE 연결 유지.
-- 공통 탭 선택과 키보드 탐색은 bindPromptTabs/syncPromptTabs 재사용.
+- 공통 탭 선택과 키보드 탐색은 TabGroup 사용. Gallery 인스턴스가 슬롯과 Observer 관리.
 
 ## 15. 검증
 - 기존 클래스 및 토큰 재사용, 주변 카드와 제목·여백·입력·버튼의 일관성 확인.

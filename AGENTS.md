@@ -26,7 +26,7 @@
 - core/naify_cache.py, naify_image_optimizer.py, naify_regeneration.py: 캐시, 압축, 재생성 정보.
 - core/naify_paths.py: 데이터 및 리소스 경로.
 - core/naify_updater.py: 자동 업데이트.
-- web/: Manager. 길이만을 이유로 모듈을 분리하지 않음.
+- web/: Manager. [ARCHITECTURE.md](ARCHITECTURE.md)의 계층 및 상태 소유권 준수. 길이만을 이유로 모듈을 분리하지 않음.
 
 ## 4. 데이터 및 호환성
 - 기존 Markdown URL과 캐시 ID 호환성 유지. 기존 캐시 자동 삭제·재압축 금지(기존 용량 정리 정책은 유지).
@@ -49,7 +49,7 @@
 - 저장·교체 실패 시 기존 사용자 데이터 보존.
 
 ## 7. Manager UI/UX
-- [DESIGN.md](DESIGN.md)의 프론트엔드 디자인 규칙 준수. 공통 컴포넌트 우선 재사용 및 실제 렌더링 검증.
+- [DESIGN.md](DESIGN.md)의 프론트엔드 디자인 규칙 준수. 동일 역할 UI는 공통 템플릿 및 컴포넌트로 생성. 개별 기능의 구조·외형 독자 구현 금지, 실제 렌더링 검증.
 - CSS 디자인 토큰 재사용, PC·모바일 지원, 불필요한 설명·장식·중복 조작 최소화.
 - 반복 작업에 불필요한 확인창 금지. 데이터 손실 위험이 있는 작업은 명시적 확인.
 - 모든 모달은 바깥 클릭 시 X/취소와 동일한 종료 경로 사용. 내부에서 시작한 드래그 제외. 신규 모달 닫기 버튼은 data-dialog-dismiss 지정.

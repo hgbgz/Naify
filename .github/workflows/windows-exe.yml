@@ -79,7 +79,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Publish development EXE
-        if: github.ref == 'refs/heads/regression-check' && steps.identity.outputs.channel == 'development'
+        if: github.ref == 'refs/heads/regression-check' && steps.identity.outputs.channel == 'development' && !startsWith(github.event.head_commit.message, 'refactor:')
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}

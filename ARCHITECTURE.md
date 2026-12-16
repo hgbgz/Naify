@@ -1,0 +1,20 @@
+# Naify Manager Architecture
+
+## 계약
+백엔드 Python, HTTP/SSE 계약, 데이터 형식 유지. Vanilla JS ES Modules와 HTML Template 사용. 기존 regression-check에서 단계별 검증, 최종 목표 v1.4.0 dev. 미완료 단계의 개발 EXE 배포 금지.
+
+## 계층
+- manager.js: 의존성 조립 및 초기화가 최종 목표. 마이그레이션 중 기존 기능 로직 잔존 허용.
+- js/core/: DOM 조회 도우미와 HTTP 오류 처리. 향후 서버 연결 관리.
+- js/components/: 표준 구조, UI 동작, 관찰 자원. 서버 API 직접 호출 금지.
+- js/features/: 기능별 상태·통신. 서로의 내부 상태 직접 수정 및 순환 import 금지.
+- styles/: tokens, base, components, layout, responsive. 공통 컴포넌트 외형은 기능별로 재정의하지 않음.
+
+## 현재 구현
+Frame 선언(data-frame, data-frame-heading, data-frame-title)은 단일 header template으로 마운트. 기존 ID와 입력 노드 유지. Field 선언은 공통 field-template 사용. 일반/테스트 가중치는 단일 weight-card-template 사용, test- 접두사로 독립 상태 유지. Frame.setExpanded로 aria-expanded와 콘텐츠 표시 동기화. Gallery는 각 인스턴스가 슬롯·Observer를 소유하며 콜백으로 기능에 연결. TabGroup은 일반/테스트 프롬프트와 상단 탭의 키보드 탐색을 공통 처리. Updater는 private 상태와 공개 check/install/restarting 사용. 단순 유틸리티·모달·아이콘·피드백 함수 별도 모듈.
+
+## 다음 마이그레이션
+Settings/Presets/ApiKey, Cache/Test, Queue/Connection/Logs/Dashboard, Tutorial을 기능별 상태 소유자로 분리. 단일 조립 지점에서 콜백과 제한적인 변경 이벤트 연결. 모든 버튼·입력·툴팁 구조 표준화, 시각 및 패키징 검증. 현재 manager.js에 잔존한 상태를 전체 완료로 취급하지 않음.
+
+## 검증
+기준 a5be179 빌드 #17 성공. 기존 Python/Chromium 검증 유지. 구조 검사 및 렌더링 비교 추가, 백엔드 diff 금지. 모든 단계 통과 후 버전 메타데이터 v1.4.0 적용 및 배포.
