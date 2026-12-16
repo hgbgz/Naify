@@ -16,8 +16,11 @@ Frame 선언(data-frame, data-frame-heading, data-frame-title)은 단일 header 
 ## 설정 화면 마이그레이션
 SettingsManager가 프리셋 및 저장의 결합된 트랜잭션, 저장 스냅샷, 변경 상태를 소유. 외부 읽기는 복사본, 수정은 공개 메서드. API 키 작업 분리. 공통 가중치 컨트롤 및 StatusFeedback 분리.
 
+## 캐시 및 테스트 마이그레이션
+일반 캐시와 테스트 생성은 각각 클로저 기반 상태 소유자(createCacheManager/createTestManager)로 분리. 외부에는 동결한 명시적 인터페이스만 제공. Gallery와 Favorites는 별도 인스턴스로 독립 관리. 공통 상태는 주입된 조회 콜백으로 읽음.
+
 ## 다음 마이그레이션
-Cache/Test, Queue/Connection/Logs/Dashboard, Tutorial을 기능별 상태 소유자로 분리. 단일 조립 지점에서 콜백과 제한적인 변경 이벤트 연결. 모든 버튼·입력·툴팁 구조 표준화, 시각 및 패키징 검증. 현재 manager.js에 잔존한 상태를 전체 완료로 취급하지 않음.
+Queue/Connection/Logs/Dashboard, Tutorial을 기능별 상태 소유자로 분리. 단일 조립 지점에서 콜백과 제한적인 변경 이벤트 연결. 모든 버튼·입력·툴팁 구조 표준화, 시각 및 패키징 검증. 현재 manager.js에 잔존한 상태를 전체 완료로 취급하지 않음.
 
 ## 검증
 기준 a5be179 빌드 #17 성공. 기존 Python/Chromium 검증 유지. 구조 검사 및 렌더링 비교 추가, 백엔드 diff 금지. 모든 단계 통과 후 버전 메타데이터 v1.4.0 적용 및 배포.

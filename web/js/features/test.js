@@ -1,0 +1,681 @@
+import { getInput } from "../core/utils.js";
+import { getResponseError } from "../core/api.js";
+import { askAction } from "../components/dialog.js";
+import { setStatus, syncCacheMeter } from "../components/feedback.js";
+import { createCacheActionIcon } from "../components/icons.js";
+import { Gallery, loadThumbnail } from "../components/gallery.js";
+import { Favorites, updateFavoriteFilter } from "../components/favorites.js";
+import { MIN_RESOLUTION, MAX_RESOLUTION_SUM, RESOLUTION_STEP, normalizeResolutionFields, initializeResolutionControls } from "../components/fields.js";
+import { WEIGHT_IDS, WEIGHT_NUMBER_IDS, syncWeightCard, loadWeightFields, collectWeights } from "../components/controls.js";
+import { Frame } from "../components/frame.js";
+import { TabGroup } from "../components/tabs.js";
+
+/** 독립 테스트 설정, 생성 요청, 결과 및 테스트 캐시 소유자. */
+export function createTestManager(hooks) {
+    const {settings, showStatus: showTemporaryStatus} = hooks;
+    // 11. 독립 테스트 생성 및 테스트 이미지 관리.
+    const TEST_GENERATION_IDS = ["model", "width", "height", "steps", "prompt_guidance", "sampler", "prompt_guidance_rescale", "noise_schedule"];
+    const TEST_PROMPT_IDS = ["base_prompt", "negative_prompt"];
+    const TEST_SCENE_IDS = ["prompt", "char1", "char2", "char3"];
+    let testInitialized = false;
+    let testPresetBusy = false;
+    let testDimension = "height";
+    const testRequests = new Map();
+    let testRequestSequence = 0;
+    let testDisplayedSequence = 0;
+    let testPreviewRevision = 0;
+    let testResultUrl = null;
+    let testResultImageId = null;
+    let testResultResolution = null;
+    let testCacheVersion = 0;
+    let testCacheImages = [];
+    let testCacheImageIndex = new Map();
+    
+    /** 테스트 이미지 목록 및 ID별 인덱스의 동기화. */
+    function setTestCacheImages(images) {
+        testCacheImages = images;
+        testCacheImageIndex = new Map(images.map(image => [image.id, image]));
+    }
+    let testCacheBusy = false;
+    let testSelectedImage = null;
+    const testCompactQuery = window.matchMedia("(max-width: 900px)");
+    let testSettingsExpanded = !testCompactQuery.matches;
+    
+    /** 입력값에 맞춘 단축 Markdown URL 예시 구성. */
+    function updateTestUrlExample() {
+        const slots = TEST_SCENE_IDS.map(id => getInput("test-" + id).value);
+        while (slots.length > 1 && slots[slots.length - 1] === "") slots.pop();
+        const valid = slots[0].trim() !== "";
+        if (!valid) slots[0] = "scene_prompt";
+        // 슬롯 구분자와 URL 특수문자의 보존, 일반 쉼표 및 공백의 가독성 확보.
+        const encoded = slots.map(value => encodeURIComponent(value.toWellFormed())
+            .replace(/[!'()*]/g, char => "%" + char.charCodeAt(0).toString(16).toUpperCase())
+            .replace(/%2C/g, ",").replace(/%20/g, "+"));
+        const markdown = "![](" + hooks.imageOrigin() + "/?" + encoded.join(";") + ")";
+        getInput("test-url-preview").textContent = markdown;
+        getInput("test-url-copy").disabled = !valid;
+        getInput("test-url-hint").textContent = valid
+            ? "첫 번째 슬롯에는 공통 장면, 다음 세 슬롯에는 캐릭터별 프롬프트를 넣어요."
+            : "Prompt에 공통 장면을 입력하면 실제 슬롯 구조가 표시돼요.";
+        setStatus(getInput("test-url-status"), "");
+    }
+    
+    /** 테스트 생성 설정의 접기 상태와 현재 옵션 요약 갱신. */
+    function syncTestSettingsSummary() {
+        const sampler = getInput("test-sampler");
+        const samplerName = sampler.selectedOptions[0]?.textContent || sampler.value || "—";
+        const width = getInput("test-width").value || "—";
+        const height = getInput("test-height").value || "—";
+        const steps = getInput("test-steps").value || "—";
+        if (testResultResolution === null && Number(width) >= MIN_RESOLUTION && Number(height) >= MIN_RESOLUTION &&
+            Number(width) % RESOLUTION_STEP === 0 && Number(height) % RESOLUTION_STEP === 0 &&
+            Number(width) + Number(height) <= MAX_RESOLUTION_SUM) {
+            setTestPreviewRatio(Number(width), Number(height));
+        }
+        getInput("test-settings-summary").textContent = width + " × " + height + " · " + steps + " steps · " + samplerName;
+        Frame.setExpanded(getInput("test-settings-toggle"), testSettingsExpanded);
+        getInput("test-settings-summary").hidden = testSettingsExpanded;
+    }
+    
+    /** 결과 영역의 종횡비 및 최대 높이 제한에 사용할 비율 설정. */
+    function setTestPreviewRatio(width, height) {
+        if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return;
+        const preview = getInput("test-result-card").querySelector(".test-result-preview");
+        preview.style.setProperty("--test-preview-ratio", String(width / height));
+    }
+    
+    /** 표시할 대기 또는 생성 요청의 해상도 스냅샷 적용. */
+    function showTestRequest(request) {
+        testDisplayedSequence = request.sequence;
+        testPreviewRevision = 0;
+        testResultResolution = {width: request.width, height: request.height};
+        setTestPreviewRatio(request.width, request.height);
+        setTestResult(null);
+    }
+    
+    /** 좁은 화면에서 생성 조작 영역만 본문 외부의 하단으로 이동. */
+    function syncTestResultPlacement() {
+        const footer = getInput("test-actions-footer");
+        const actions = getInput("test-generation-actions");
+        const compact = testCompactQuery.matches;
+        const target = compact ? footer : getInput("test-actions-home");
+        if (actions.parentElement !== target) target.appendChild(actions);
+        footer.hidden = !hooks.active() || !compact;
+    }
+    
+    /** 테스트 입력 초기값과 조작 가능 상태 동기화. */
+    function syncTestControls() {
+        const connected = hooks.connected() && !hooks.restarting();
+        const generate = getInput("test-generate");
+        generate.disabled = !connected || !testInitialized;
+        generate.textContent = testRequests.size > 0 ? "테스트 생성 추가" : "테스트 생성";
+        const presetUnavailable = !connected || !settings.savedFields || !settings.ready || settings.busy || testPresetBusy;
+        getInput("test-load-preset").disabled = presetUnavailable;
+        getInput("test-export-preset").disabled = presetUnavailable || !testInitialized;
+        getInput("test-cache-refresh").disabled = !connected || testCacheBusy;
+        getInput("test-cache-clear").disabled = !connected || testCacheBusy || testCacheImages.length === 0;
+        for (const item of getInput("test-cache-gallery").querySelectorAll("figure[data-test-image-id]:not(.cache-placeholder)")) {
+            const image = testCacheImageIndex.get(item.dataset.testImageId);
+            if (!image) continue;
+            const favoriteButton = item.querySelector(".cache-favorite-button");
+            if (favoriteButton) favorites.sync(favoriteButton, image);
+            for (const button of item.querySelectorAll("[data-test-action]")) {
+                button.disabled = !connected || testCacheBusy || (button.dataset.testAction === "delete" && (image.favorite || favorites.has(image.id)));
+            }
+        }
+        const resultAvailable = testResultImageId !== null && testCacheImageIndex.has(testResultImageId);
+        getInput("test-result-open").disabled = !resultAvailable;
+        favorites.sync(getInput("test-image-favorite"), testSelectedImage);
+        getInput("test-image-restore").disabled = !connected || testCacheBusy || testSelectedImage === null;
+        getInput("test-image-delete").disabled = !connected || testCacheBusy || testSelectedImage === null ||
+            testSelectedImage?.favorite === true || favorites.has(testSelectedImage?.id);
+    }
+    
+    /** 저장된 프리셋의 복사본 또는 이미지 메타데이터의 선택값 반영. */
+    function setTestField(id, value) {
+        const field = getInput("test-" + id);
+        const normalized = String(value);
+        if (field.tagName === "SELECT" && !Array.from(field.options).some(option => option.value === normalized)) {
+            field.add(new Option(normalized, normalized));
+        }
+        field.value = normalized;
+        field.removeAttribute("aria-invalid");
+    }
+    
+    /** 영구 설정과 독립된 테스트 필드의 초기화 및 명시적 복원. */
+    function loadSavedTestSettings() {
+        if (!settings.savedFields) return;
+        for (const id of [...TEST_GENERATION_IDS, ...TEST_PROMPT_IDS]) setTestField(id, settings.savedFields[id]);
+        loadWeightFields("test-", {url_prompt_weight_enabled: settings.savedFields[WEIGHT_IDS[0]] === "true", url_prompt_weight: settings.savedFields[WEIGHT_IDS[1]], url_character_weight: settings.savedFields[WEIGHT_IDS[2]]});
+        testDimension = settings.savedDimension;
+        testInitialized = true;
+        syncTestSettingsSummary();
+        syncTestControls();
+    }
+    
+    /** 활성 상태를 변경하지 않는 저장 프리셋 선택 및 테스트 입력 복사. */
+    async function loadTestPreset() {
+        if (getInput("test-load-preset").disabled) return;
+        const status = getInput("test-generation-status");
+        testPresetBusy = true;
+        syncTestControls();
+        try {
+            const response = await fetch("/presets", {cache: "no-store"});
+            if (!response.ok) throw new Error(await getResponseError(response));
+            const data = await response.json();
+            if (!Array.isArray(data.names) || !data.names.every(name => typeof name === "string") ||
+                !data.names.includes(data.active_preset)) throw new Error("잘못된 프리셋 목록");
+            const names = [...data.names].sort((a, b) => a.localeCompare(b, "ko", {
+                sensitivity: "variant", numeric: false
+            }));
+            const name = await askAction("프리셋 불러오기", "테스트 설정에 복사할 프리셋을 선택하세요.", {
+                presets: names, selectedPreset: data.active_preset, confirm: "불러오기"
+            });
+            if (name === null) return;
+            const presetResponse = await fetch("/presets/config?name=" + encodeURIComponent(name), {
+                cache: "no-store", headers: {"X-Naify-Action": "read-preset"}
+            });
+            if (!presetResponse.ok) throw new Error(await getResponseError(presetResponse));
+            const preset = await presetResponse.json();
+            const valid = TEST_GENERATION_IDS.every(id => typeof preset.generation?.[id] ===
+                (["model", "sampler", "noise_schedule"].includes(id) ? "string" : "number") &&
+                (typeof preset.generation[id] !== "number" || Number.isFinite(preset.generation[id]))) &&
+                TEST_PROMPT_IDS.every(id => typeof preset.prompt?.[id] === "string");
+            if (!valid) throw new Error("잘못된 프리셋 설정");
+            for (const id of TEST_GENERATION_IDS) setTestField(id, preset.generation[id]);
+            for (const id of TEST_PROMPT_IDS) setTestField(id, preset.prompt[id]);
+            loadWeightFields("test-", preset.prompt);
+            testDimension = "height";
+            testInitialized = true;
+            syncTestSettingsSummary();
+            showTemporaryStatus(status, "프리셋 불러오기 완료!");
+        } catch (error) {
+            setStatus(status, "프리셋 불러오기 실패: " + error.message, "error");
+        } finally {
+            testPresetBusy = false;
+            syncTestControls();
+        }
+    }
+    
+    /** 테스트 설정의 활성 프리셋 편집 화면 복사 및 미저장 상태 유지. */
+    async function exportTestPreset() {
+        if (getInput("test-export-preset").disabled) return;
+        normalizeResolutionFields("test-", testDimension, true);
+        const {data, invalid} = collectTestInput("");
+        if (invalid) {
+            testSettingsExpanded = true;
+            syncTestSettingsSummary();
+            invalid.focus();
+            setStatus(getInput("test-generation-status"), "잘못된 숫자 입력값을 확인하세요.", "error");
+            return;
+        }
+        const ids = [...TEST_GENERATION_IDS, ...TEST_PROMPT_IDS, ...WEIGHT_IDS];
+        const target = settings.activePreset;
+        const dirty = ids.some(id => getInput(id).value !== settings.savedFields[id]);
+        testPresetBusy = true;
+        syncTestControls();
+        try {
+            if (dirty) {
+                const confirmed = await askAction("프리셋으로 내보내기",
+                    "'" + target + "'의 저장되지 않은 생성 및 프롬프트 설정을 테스트 값으로 바꿀까요?\n설정 저장 전에는 실제 프리셋에 반영되지 않아요.",
+                    {confirm: "내보내기"});
+                if (!confirmed) return;
+            }
+            if (!settings.ready || settings.busy || settings.activePreset !== target || !hooks.connected() || hooks.restarting()) return;
+            hooks.selectTab("settings");
+            settings.applyDraft(data, ids, testDimension);
+            showTemporaryStatus(getInput("save-status"), "'" + target + "' 편집 화면으로 내보냈어요. 설정 저장을 눌러 반영하세요.");
+        } finally {
+            testPresetBusy = false;
+            syncTestControls();
+        }
+    }
+    
+    /** 입력한 테스트 값의 스냅샷 구성 및 수치 검증. */
+    function collectTestInput(token) {
+        const generation = {};
+        let invalid = null;
+        for (const id of TEST_GENERATION_IDS) {
+            const field = getInput("test-" + id);
+            const numeric = field.type === "number";
+            const value = numeric ? field.valueAsNumber : field.value;
+            const valid = !numeric || (Number.isFinite(value) &&
+                (!["width", "height", "steps"].includes(id) || Number.isSafeInteger(value)));
+            field.setAttribute("aria-invalid", String(!valid));
+            if (!valid && invalid === null) invalid = field;
+            generation[id] = value;
+        }
+        for (const id of WEIGHT_NUMBER_IDS) {
+            const field = getInput("test-" + id);
+            const valid = field.value !== "" && field.validity.valid;
+            field.setAttribute("aria-invalid", String(!valid));
+            if (!valid && invalid === null) {
+                syncWeightCard("test-", true);
+                invalid = field;
+            }
+        }
+        const data = {
+            token, generation,
+            prompt_settings: {...Object.fromEntries(TEST_PROMPT_IDS.map(id => [id, getInput("test-" + id).value])), ...collectWeights("test-")},
+            ...Object.fromEntries(TEST_SCENE_IDS.map(id => [id, getInput("test-" + id).value]))
+        };
+        const result = {data, invalid};
+    
+        return result;
+    }
+    
+    /** 이전 이미지 URL 해제 및 최신 결과 표시. */
+    function setTestResult(blob, imageId = null) {
+        const image = getInput("test-result-image");
+        const open = getInput("test-result-open");
+        open.hidden = true;
+        image.removeAttribute("src");
+        if (testResultUrl !== null) URL.revokeObjectURL(testResultUrl);
+        testResultUrl = blob === null ? null : URL.createObjectURL(blob);
+        testResultImageId = imageId;
+        if (testResultUrl !== null) image.src = testResultUrl;
+        open.hidden = testResultUrl === null;
+        getInput("test-result-empty").hidden = testResultUrl !== null;
+        syncTestControls();
+    }
+    
+    /** 현재 테스트 요청에 해당하는 최신 중간 프리뷰만 반영. */
+    async function loadTestPreview(revision, token) {
+        try {
+            const response = await fetch("/generation/preview/" + revision, {
+                cache: "no-store", headers: {"X-Naify-Action": "read-preview"}
+            });
+            if (!response.ok) return;
+            const blob = await response.blob();
+            const request = testRequests.get(token);
+            if (testResultImageId === null && request?.sequence === testDisplayedSequence &&
+                testPreviewRevision === revision && hooks.connected() &&
+                hooks.queue().active?.test_token === token) setTestResult(blob);
+        } catch (error) {
+            // 중간 프리뷰 오류와 최종 생성 결과의 분리.
+        }
+    }
+    
+    /** 공유 대기열에서 이 화면의 활성 테스트 요청 표시. */
+    function syncTestProgress() {
+        const active = hooks.connected() && testRequests.has(hooks.queue().active?.test_token) ? hooks.queue().active : null;
+        if (active === null) {
+            if (testResultResolution === null) {
+                const next = testRequests.values().next().value;
+                if (next && next.sequence > testDisplayedSequence) showTestRequest(next);
+            }
+            return;
+        }
+        const request = testRequests.get(active.test_token);
+        if (request.sequence > testDisplayedSequence) showTestRequest(request);
+        if (request.sequence === testDisplayedSequence && active.preview_revision > 0 && active.preview_revision !== testPreviewRevision) {
+            testPreviewRevision = active.preview_revision;
+            loadTestPreview(testPreviewRevision, active.test_token);
+        }
+    }
+    
+    /** 임시 입력 스냅샷으로 신규 생성 요청 등록 및 순차 결과 표시. */
+    async function generateTestImage() {
+        if (getInput("test-generate").disabled) return;
+        const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, "0")).join("");
+        normalizeResolutionFields("test-", testDimension, true);
+        syncTestSettingsSummary();
+        const {data, invalid} = collectTestInput(token);
+        const status = getInput("test-generation-status");
+        if (invalid) {
+            testSettingsExpanded = true;
+            syncTestSettingsSummary();
+            invalid.focus();
+            setStatus(status, "잘못된 숫자 입력값을 확인하세요.", "error");
+            return;
+        }
+        const quality = getInput("test_webp_quality");
+        const qualityValue = quality.valueAsNumber;
+        const qualityValid = Number.isInteger(qualityValue) && qualityValue >= 1 && qualityValue <= 100;
+        quality.setAttribute("aria-invalid", String(!qualityValid));
+        if (!qualityValid) {
+            quality.focus();
+            setStatus(getInput("test-cache-action-status"), "WebP 압축 품질은 1~100의 정수로 입력하세요.", "error");
+            return;
+        }
+        data.webp_quality = qualityValue;
+        const sequence = ++testRequestSequence;
+        const request = {sequence, width: data.generation.width, height: data.generation.height};
+        const firstPending = testRequests.size === 0;
+        testRequests.set(token, request);
+        if (firstPending) showTestRequest(request);
+        setStatus(status, "");
+        syncTestControls();
+        syncTestProgress();
+        try {
+            const response = await fetch("/test/generate", {
+                method: "POST", headers: {
+                    "Content-Type": "application/json",
+                    "X-Naify-Action": "test-generate",
+                    "X-Naify-Resolution-Priority": testDimension
+                }, body: JSON.stringify(data)
+            });
+            if (!response.ok) throw new Error(await getResponseError(response));
+            const blob = await response.blob();
+            const imageId = response.headers.get("X-Naify-Image-Id");
+            if (!/^[0-9a-f]{64}$/.test(imageId ?? "")) throw new Error("잘못된 이미지 ID");
+            // 다음 작업의 중간 프리뷰를 이전 작업의 지연 응답으로 덮어쓰는 상황 방지.
+            if (sequence >= testDisplayedSequence) {
+                testDisplayedSequence = sequence;
+                testPreviewRevision = 0;
+                testResultResolution = {width: request.width, height: request.height};
+                setTestPreviewRatio(request.width, request.height);
+                setTestResult(blob, imageId);
+            }
+        } catch (error) {
+            setStatus(status, "테스트 생성 실패: " + error.message, "error");
+            if (sequence === testDisplayedSequence) {
+                testResultResolution = null;
+                setTestResult(null);
+                syncTestSettingsSummary();
+            }
+        } finally {
+            testRequests.delete(token);
+            syncTestControls();
+            syncTestProgress();
+            if (hooks.active()) loadTestCache();
+        }
+    }
+    
+    /** 테스트 캐시 전용 이미지 URL 구성. */
+    function getTestImageUrl(image) {
+        const url = "/test-cache/image/" + encodeURIComponent(image.id) + "?v=" + encodeURIComponent(image.modified_at);
+        return url;
+    }
+    
+    /** 테스트 이미지 상세 모달 및 선택 상태 반영. */
+    function showTestImage(image) {
+        testSelectedImage = image;
+        getInput("test-image-preview").src = getTestImageUrl(image);
+        setStatus(getInput("test-image-status"), "");
+        const dialog = getInput("test-image-dialog");
+        if (!dialog.open) dialog.showModal();
+        syncTestControls();
+    }
+    
+    /** 테스트 캐시 썸네일과 설정 불러오기 및 삭제 버튼 구성. */
+    function createTestImageCard(image) {
+        const item = document.createElement("figure");
+        item.dataset.testImageId = image.id;
+        item.dataset.imageUrl = getTestImageUrl(image);
+        const open = document.createElement("button");
+        open.type = "button";
+        open.className = "test-thumbnail-open";
+        open.setAttribute("aria-label", "테스트 이미지 상세 보기");
+        const preview = document.createElement("img");
+        preview.alt = "테스트 이미지";
+        loadThumbnail(preview, item.dataset.imageUrl);
+        open.appendChild(preview);
+        open.addEventListener("click", () => {
+            const current = testCacheImageIndex.get(image.id);
+            if (current) showTestImage(current);
+        });
+        const actions = document.createElement("div");
+        actions.className = "test-thumbnail-actions";
+        const restore = document.createElement("button");
+        restore.type = "button";
+        restore.className = "cache-action-button";
+        restore.textContent = "설정 불러오기";
+        restore.dataset.testAction = "restore";
+        restore.addEventListener("click", () => {
+            const current = testCacheImageIndex.get(image.id);
+            if (current) restoreTestImage(current);
+        });
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "cache-action-button";
+        remove.dataset.testAction = "delete";
+        remove.title = "이미지 삭제";
+        remove.setAttribute("aria-label", "테스트 이미지 삭제");
+        remove.appendChild(createCacheActionIcon("delete"));
+        remove.addEventListener("click", () => {
+            const current = testCacheImageIndex.get(image.id);
+            if (current) deleteTestImage(current);
+        });
+        actions.append(restore, remove);
+        const thumbnail = document.createElement("div");
+        thumbnail.className = "test-favorite-thumbnail";
+        thumbnail.append(open, favorites.create(image));
+        item.append(thumbnail, actions);
+    
+        return item;
+    }
+    
+    /** 테스트 캐시 전체 슬롯 및 독립 필터 반영. */
+    function renderTestCache() {
+        updateFavoriteFilter("test-cache", testCacheImages, testFavoritesOnly);
+        const images = testCacheImages.filter(image => !testFavoritesOnly || image.favorite === true);
+        testGallery.setImages(images, {emptyText: testFavoritesOnly ? "즐겨찾기 이미지가 없습니다." : "생성된 테스트 이미지가 없습니다."});
+        syncTestControls();
+    }
+    
+    /** 테스트 캐시 목록과 독립적인 사용량 조회. */
+    async function loadTestCache() {
+        if (!hooks.active()) return;
+        const version = ++testCacheVersion;
+        const status = getInput("test-cache-status");
+        try {
+            const response = await fetch("/test-cache/status", {
+                cache: "no-store", headers: {"X-Naify-Action": "read-test-cache"}
+            });
+            if (!response.ok) throw new Error(await getResponseError(response));
+            const data = await response.json();
+            if (version !== testCacheVersion || !hooks.active()) return;
+            if (!Array.isArray(data.images) || !Number.isFinite(data.cache_size) || data.cache_size < 0 ||
+                !Number.isFinite(data.max_cache_size) || data.max_cache_size <= 0 ||
+                !data.images.every(image => /^[0-9a-f]{64}$/.test(image.id) && Number.isFinite(image.modified_at))) {
+                throw new Error("잘못된 이미지 목록");
+            }
+            setTestCacheImages(data.images);
+            if (testSelectedImage !== null) testSelectedImage = testCacheImageIndex.get(testSelectedImage.id) ?? null;
+            const ratio = data.cache_size / data.max_cache_size * 100;
+            const meter = getInput("test-cache-meter");
+            syncCacheMeter(meter, "test-cache-meter-fill", ratio);
+            getInput("test-cache-usage").textContent = (data.cache_size / 1048576).toFixed(2) + " MB / " + (data.max_cache_size / 1048576) + " MB";
+            setStatus(status, "테스트 이미지 " + data.images.length + "개");
+            renderTestCache();
+        } catch (error) {
+            if (version === testCacheVersion && hooks.active()) setStatus(status, "테스트 이미지 목록 조회 실패", "error");
+        }
+    }
+    
+    /** 이미지 생성 당시 설정만 테스트 입력으로 복원. */
+    async function restoreTestImage(image) {
+        if (testCacheBusy || !hooks.connected() || hooks.restarting()) return;
+        testCacheBusy = true;
+        syncTestControls();
+        const dialog = getInput("test-image-dialog");
+        const status = dialog.open ? getInput("test-image-status") : getInput("test-cache-action-status");
+        try {
+            const response = await fetch("/test-cache/image/" + image.id + "/metadata", {
+                cache: "no-store", headers: {"X-Naify-Action": "read-metadata"}
+            });
+            if (!response.ok) throw new Error(await getResponseError(response));
+            const result = await response.json();
+            const metadata = result.metadata;
+            if (!result.available || !metadata ||
+                !TEST_GENERATION_IDS.every(id => typeof metadata.generation?.[id] === (["model","sampler","noise_schedule"].includes(id) ? "string" : "number")) ||
+                !TEST_PROMPT_IDS.every(id => typeof metadata.prompt_settings?.[id] === "string") ||
+                !TEST_SCENE_IDS.every(id => typeof metadata[id] === "string")) throw new Error("생성 당시 설정 없음");
+            for (const id of TEST_GENERATION_IDS) setTestField(id, metadata.generation[id]);
+            for (const id of TEST_PROMPT_IDS) setTestField(id, metadata.prompt_settings[id]);
+            loadWeightFields("test-", metadata.prompt_settings);
+            for (const id of TEST_SCENE_IDS) setTestField(id, metadata[id]);
+            getInput("test-characters").open = TEST_SCENE_IDS.slice(1).some(id => metadata[id] !== "");
+            testDimension = "height";
+            testInitialized = true;
+            syncTestSettingsSummary();
+            updateTestUrlExample();
+            if (dialog.open) dialog.close();
+            hooks.selectTab("test");
+            getInput("dashboard-content").scrollTop = 0;
+            showTemporaryStatus(getInput("test-generation-status"), "이미지 설정 불러오기 완료!");
+        } catch (error) {
+            showTemporaryStatus(status, "설정 불러오기 실패: " + error.message);
+        } finally {
+            testCacheBusy = false;
+            syncTestControls();
+        }
+    }
+    
+    /** 테스트 이미지 개별 또는 전체 삭제 및 목록 갱신. */
+    async function deleteTestImage(image = null) {
+        if (testCacheBusy || !hooks.connected() || hooks.restarting()) return;
+        if (image !== null && (testCacheImageIndex.get(image.id)?.favorite || favorites.has(image.id))) return;
+        const confirmed = image === null ? await askAction("테스트 이미지 전체 삭제", "테스트 이미지를 모두 삭제하시겠습니까?", {danger:true, confirm:"즐겨찾기 제외 전체 삭제", favorites:true}) : true;
+        if (!confirmed) return;
+        if (testCacheBusy || !hooks.connected() || hooks.restarting()) return;
+        testCacheBusy = true;
+        syncTestControls();
+        const dialog = getInput("test-image-dialog");
+        const status = dialog.open ? getInput("test-image-status") : getInput("test-cache-action-status");
+        try {
+            const response = await fetch(image === null ? "/test-cache?include_favorites=" + String(confirmed === "include-favorites") : "/test-cache/image/" + image.id, {
+                method: "DELETE", headers: {"X-Naify-Action": image === null ? "clear-test-cache" : "delete-test-image"}
+            });
+            if (!response.ok) throw new Error(await getResponseError(response));
+            if (dialog.open) dialog.close();
+            showTemporaryStatus(getInput("test-cache-action-status"), "테스트 이미지 삭제 완료");
+            await loadTestCache();
+        } catch (error) {
+            showTemporaryStatus(status, "테스트 이미지 삭제 실패: " + error.message);
+        } finally {
+            testCacheBusy = false;
+            syncTestControls();
+        }
+    }
+    
+    /** 테스트 프롬프트 탭 및 독립 생성·캐시 조작 이벤트 연결. */
+    function initializeTestGeneration() {
+        const tabs = new TabGroup(["base", "nega"], "test-prompt-tab-", "test-prompt-panel-");
+        tabs.bind((name, focus) => tabs.select(name, focus));
+        initializeResolutionControls("test-", dimension => { testDimension = dimension; }, syncTestSettingsSummary);
+        for (const id of TEST_GENERATION_IDS.filter(id => id !== "width" && id !== "height")) {
+            getInput("test-" + id).addEventListener("input", () => {
+                getInput("test-" + id).removeAttribute("aria-invalid");
+                syncTestSettingsSummary();
+            });
+        }
+        getInput("test-swap-resolution").addEventListener("click", () => {
+            const width = getInput("test-width");
+            const height = getInput("test-height");
+            [width.value, height.value] = [height.value, width.value];
+            testDimension = testDimension === "width" ? "height" : "width";
+            normalizeResolutionFields("test-", testDimension, true);
+            syncTestSettingsSummary();
+        });
+        getInput("test-settings-toggle").addEventListener("click", () => {
+            testSettingsExpanded = !testSettingsExpanded;
+            syncTestSettingsSummary();
+        });
+        testCompactQuery.addEventListener("change", () => {
+            testSettingsExpanded = !testCompactQuery.matches;
+            syncTestSettingsSummary();
+            syncTestResultPlacement();
+        });
+        for (const id of TEST_SCENE_IDS) getInput("test-" + id).addEventListener("input", updateTestUrlExample);
+        getInput("test-url-copy").addEventListener("click", async () => {
+            const status = getInput("test-url-status");
+            try {
+                await navigator.clipboard.writeText(getInput("test-url-preview").textContent);
+                showTemporaryStatus(status, "예시 Markdown 복사 완료");
+            } catch (error) {
+                showTemporaryStatus(status, "복사 실패 · 예시를 직접 선택해 복사해 주세요.");
+            }
+        });
+        syncTestSettingsSummary();
+        updateTestUrlExample();
+        syncTestResultPlacement();
+        getInput("test-load-preset").addEventListener("click", loadTestPreset);
+        getInput("test-export-preset").addEventListener("click", exportTestPreset);
+        getInput("test-generate").addEventListener("click", generateTestImage);
+        getInput("test_webp_quality").addEventListener("input", () => {
+            getInput("test_webp_quality").removeAttribute("aria-invalid");
+            setStatus(getInput("test-cache-action-status"), "");
+        });
+        getInput("test-result-image").addEventListener("load", () => {
+            const image = getInput("test-result-image");
+            if (testResultImageId === null || image.src !== testResultUrl || !image.naturalWidth || !image.naturalHeight) return;
+            testResultResolution = {width: image.naturalWidth, height: image.naturalHeight};
+            setTestPreviewRatio(image.naturalWidth, image.naturalHeight);
+        });
+        getInput("test-result-open").addEventListener("click", () => {
+            const image = testCacheImageIndex.get(testResultImageId);
+            if (image) showTestImage(image);
+        });
+        getInput("test-image-favorite").addEventListener("click", () => {
+            if (testSelectedImage) favorites.toggle(testSelectedImage);
+        });
+        getInput("test-cache-refresh").addEventListener("click", loadTestCache);
+        getInput("test-cache-clear").addEventListener("click", () => deleteTestImage());
+        const dialog = getInput("test-image-dialog");
+        getInput("test-image-close").addEventListener("click", () => dialog.close());
+        getInput("test-image-restore").addEventListener("click", () => {
+            if (testSelectedImage) restoreTestImage(testSelectedImage);
+        });
+        getInput("test-image-delete").addEventListener("click", () => {
+            if (testSelectedImage) deleteTestImage(testSelectedImage);
+        });
+        dialog.addEventListener("close", () => {
+            testSelectedImage = null;
+            getInput("test-image-preview").removeAttribute("src");
+            syncTestControls();
+        });
+    }
+    
+    
+    let testFavoritesOnly = false;
+    let testGallery;
+    const favorites = new Favorites({
+        prefix: "/test-cache",
+        canUse: () => hooks.connected() && !hooks.restarting(),
+        busy: () => testCacheBusy,
+        getImage: id => testCacheImageIndex.get(id),
+        sync: syncTestControls,
+        status: () => getInput(getInput("test-image-dialog").open ? "test-image-status" : "test-cache-action-status"),
+        showStatus: showTemporaryStatus,
+        changed: (id, favorite) => {
+            if (testSelectedImage?.id === id) testSelectedImage.favorite = favorite;
+            if (hooks.active()) renderTestCache();
+            const dialog = getInput("test-image-dialog");
+            if (testFavoritesOnly && !favorite && testSelectedImage?.id === id && dialog.open) dialog.close();
+        },
+        refresh: loadTestCache
+    });
+    function enter() {
+        if (!testInitialized) loadSavedTestSettings();
+        loadTestCache();
+        syncTestControls();
+        syncTestProgress();
+    }
+    function leave() {
+        testCacheVersion += 1;
+        testGallery.clear();
+    }
+    function onSettingsLoaded() {
+        if (hooks.active() && !testInitialized) loadSavedTestSettings();
+    }
+    function bind() {
+        testGallery = new Gallery(getInput("test-cache-gallery"), {
+            root: getInput("dashboard-content"), idKey: "testImageId", idAttribute: "data-test-image-id",
+            getUrl: getTestImageUrl, getImage: id => testCacheImageIndex.get(id),
+            createThumbnail: createTestImageCard, isActive: hooks.active, onBatch: syncTestControls
+        });
+        for (const [suffix, only] of [["all", false], ["favorite", true]]) {
+            getInput("test-cache-filter-" + suffix).addEventListener("click", () => {
+                if (testFavoritesOnly === only) return;
+                testFavoritesOnly = only;
+                renderTestCache();
+            });
+        }
+        initializeTestGeneration();
+    }
+    return Object.freeze({bind, enter, leave, onSettingsLoaded, refresh: loadTestCache,
+        syncControls: syncTestControls, syncProgress: syncTestProgress, syncPlacement: syncTestResultPlacement,
+        updateUrl: updateTestUrlExample});
+}
