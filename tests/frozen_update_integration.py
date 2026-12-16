@@ -12,8 +12,10 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import httpx
+from playwright.sync_api import sync_playwright, expect
 
 ORIGIN = "http://127.0.0.1:8000"
 HEADERS = {"Origin": ORIGIN, "X-Naify-Action": "install-update"}
@@ -31,6 +33,51 @@ def wait_for_server(client: httpx.Client, timeout: float = 60) -> dict:
         except (httpx.HTTPError, ValueError):
             time.sleep(0.25)
     raise TimeoutError("Naify server did not start")
+
+
+def verify_packaged_manager_and_shutdown(client: httpx.Client) -> None:
+    """재실행된 실제 EXE의 정적 자산 및 Manager 초기화 검증."""
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        try:
+            page = browser.new_page(viewport={"width": 1280, "height": 900})
+            errors = []
+            assets = {}
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            def record(response):
+                path = urlsplit(response.url).path
+                if path.startswith("/static/") and path.endswith((".js", ".css")):
+                    assets[response.url] = response.status
+            page.on("response", record)
+            page.goto(ORIGIN)
+            expect(page.locator("[data-frame-mounted=true]")).to_have_count(13)
+            expect(page.locator("#steps")).to_have_value("31")
+            expect(page.locator("#log-connection-status")).to_contain_text("실행 중")
+            # 첫 방문 튜토리얼 종료 및 독립 테스트 입력 마운트 확인.
+            if page.locator("#tutorial-dialog").is_visible():
+                page.locator("#tutorial-skip").click()
+            page.locator("#tab-test").click()
+            expect(page.locator("#panel-test")).to_be_visible()
+            expect(page.locator("#test-steps")).to_have_value("31")
+            page.locator("#tab-cache").click()
+            expect(page.locator("#panel-cache")).to_be_visible()
+            page.locator("#tab-logs").click()
+            expect(page.locator("#panel-logs")).to_be_visible()
+            assert not errors, errors
+            assert len(assets) >= 20, assets
+            revisions = set()
+            for url, status in assets.items():
+                assert status == 200, (url, status)
+                revision = parse_qs(urlsplit(url).query).get("v", [])
+                assert len(revision) == 1 and re.fullmatch(r"[0-9a-f]{16}", revision[0]), url
+                revisions.add(revision[0])
+            assert len(revisions) == 1, revisions
+            print("PASS: packaged Manager initialized, all four tabs usable, versioned static assets loaded")
+            # 마지막 Manager 연결을 유지한 채 명시적 안전 종료 요청.
+            response = client.post(ORIGIN + "/shutdown", headers={"Origin": ORIGIN})
+            response.raise_for_status()
+        finally:
+            browser.close()
 
 
 def run(source: Path, destination: Path) -> None:
@@ -118,8 +165,7 @@ def run(source: Path, destination: Path) -> None:
                 assert "Executable replaced" in message
                 assert "Updated server startup confirmed" in message
                 assert not list(root.glob(".naify-*.update")), "Temporary EXE not removed"
-                response = client.post(ORIGIN + "/shutdown", headers={"Origin": ORIGIN})
-                response.raise_for_status()
+                verify_packaged_manager_and_shutdown(client)
                 # 교체된 onefile 부모 프로세스의 실제 종료 확인.
                 deadline = time.monotonic() + 30
                 while time.monotonic() < deadline:

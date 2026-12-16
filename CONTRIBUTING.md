@@ -48,12 +48,13 @@ python -m unittest discover -s tests -v
 | 업데이트 | 패키징 EXE 교체 및 복원 |
 | 배포 | 실행, 종료, 채널 분리 |
 
-Windows CI는 requirements-windows-build.txt의 고정 의존성을 사용한다. 브라우저 스모크 테스트는 Playwright 1.51.0과 Chromium 설치 후 `python tests/browser_smoke.py`로 실행한다. 실제 EXE 업데이트 통합 테스트는 워크플로의 격리된 fixture 빌드 및 `tests/frozen_update_integration.py` 절차를 따른다. 실제 NovelAI 생성 검증은 Anlas 소비 가능성을 고려한다.
+Windows CI는 requirements-windows-build.txt의 고정 의존성을 사용한다. 브라우저 스모크 테스트는 Playwright 1.51.0과 Chromium 설치 후 `python tests/browser_smoke.py`로 실행한다. 실제 EXE 업데이트 통합 테스트는 워크플로의 격리된 fixture 빌드 및 `tests/frozen_update_integration.py` 절차를 따른다. 교체된 EXE의 Manager를 Chromium으로 열어 초기화, 탭 및 버전이 부여된 정적 자산도 검증한다. 실제 NovelAI 생성 검증은 Anlas 소비 가능성을 고려한다.
 
 ## 로컬 EXE 빌드
 
 ```cmd
 python -m pip install -r requirements-windows-build.txt
+python scripts/stamp_manager_assets.py
 python -m PyInstaller --onefile --windowed --add-data "web;web" --name Naify main.py
 ```
 
@@ -63,7 +64,7 @@ python -m PyInstaller --onefile --windowed --add-data "web;web" --name Naify mai
 
 현재 [Windows EXE 워크플로](.github/workflows/windows-exe.yml)는 main, regression-check, feature/favorite-filter의 push 및 수동 실행을 지원한다.
 
-- regression-check: 개발 EXE Naify-dev.exe, 현재 빌드 버전 v1.3.1, dev-regression-<7자리 커밋 해시> 사전 릴리스.
+- regression-check: 개발 EXE Naify-dev.exe, 현재 빌드 버전 v1.4.0, dev-regression-<7자리 커밋 해시> 사전 릴리스.
 - main: 커밋 제목이 정확히 Release vX.Y.Z 형식일 때만 정식 Naify.exe 및 정식 릴리스 게시. 일반 main push는 정식 릴리스를 게시하지 않으며 현재 워크플로상 개발 릴리스 게시 대상도 아니다.
 - feature/favorite-filter: CI 빌드 대상, 릴리스 게시 대상 아님.
 - 전체 단위 회귀 테스트, 데스크톱·모바일 Chromium 스모크 테스트 및 본체 EXE 빌드 수행. EXE 업데이트 통합 테스트는 정식 빌드에서 항상 실행하고, 개발 push에서는 변경 파일이 web/ 또는 README.md에만 해당하면 생략 가능.

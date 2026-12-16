@@ -30,7 +30,7 @@ jobs:
           $subject = git log -1 --format=%s
           $version = ""
           if ($env:GITHUB_REF -eq "refs/heads/regression-check") {
-            $version = "v1.3.1"
+            $version = "v1.4.0"
           }
           $channel = "development"
           if ($env:GITHUB_REF -eq "refs/heads/main" -and $subject -match '^Release (v[0-9]+\.[0-9]+\.[0-9]+)$') {
@@ -107,7 +107,7 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             gh release edit $tag --notes $notes --repo $env:GITHUB_REPOSITORY
           } else {
-            gh release create $tag dist/Naify-dev.exe --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Naify development build $short" --notes $notes --prerelease --latest=false
+            gh release create $tag dist/Naify-dev.exe --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Naify ${{ steps.identity.outputs.version }} development build $short" --notes $notes --prerelease --latest=false
           }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
