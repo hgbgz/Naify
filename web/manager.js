@@ -631,8 +631,7 @@ function syncWeightCard(prefix, expand = null) {
     const expanded = enabled && (expand ?? collapse.getAttribute("aria-expanded") === "true");
     toggle.textContent = enabled ? "ON" : "OFF";
     toggle.setAttribute("aria-checked", String(enabled));
-    collapse.hidden = !enabled;
-    collapse.disabled = toggle.disabled;
+    collapse.disabled = !enabled || toggle.disabled;
     collapse.setAttribute("aria-expanded", String(expanded));
     getInput(prefix + "weight-card").classList.toggle("weight-off", !enabled);
     getInput(prefix + "weight-fields").hidden = !expanded;
