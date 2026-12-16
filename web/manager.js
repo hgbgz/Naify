@@ -580,33 +580,43 @@ function resizeVisiblePrompt() {
     textarea.style.height = Math.ceil(textarea.scrollHeight + border) + "px";
 }
 
-/** 프롬프트 탭 선택 및 기존 편집값 유지. */
-function selectPromptTab(name, focus = false) {
-    currentPromptTab = name;
+/** 공통 프롬프트 탭의 선택 및 접근성 상태 반영. */
+function syncPromptTabs(prefix, name, focus = false) {
     for (const tab of PROMPT_TABS) {
         const selected = tab === name;
-        const button = getInput("prompt-tab-" + tab);
+        const button = getInput(prefix + "prompt-tab-" + tab);
         button.setAttribute("aria-selected", String(selected));
         button.tabIndex = selected ? 0 : -1;
-        getInput("prompt-panel-" + tab).hidden = !selected;
+        getInput(prefix + "prompt-panel-" + tab).hidden = !selected;
         if (selected && focus) button.focus();
     }
+}
+
+/** 일반 프롬프트 탭 선택 및 입력창 높이 반영. */
+function selectPromptTab(name, focus = false) {
+    currentPromptTab = name;
+    syncPromptTabs("", name, focus);
     resizeVisiblePrompt();
 }
 
-/** 프롬프트 탭 탐색 및 가용 너비 변경 감시. */
-function initializePromptTabs() {
+/** 일반 및 테스트 프롬프트 탭의 공통 이벤트 연결. */
+function bindPromptTabs(prefix, select) {
     for (const name of PROMPT_TABS) {
-        const button = getInput("prompt-tab-" + name);
-        button.addEventListener("click", () => selectPromptTab(name));
+        const button = getInput(prefix + "prompt-tab-" + name);
+        button.addEventListener("click", () => select(name));
         button.addEventListener("keydown", event => {
             if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
             event.preventDefault();
             const target = event.key === "Home" ? "base" : event.key === "End" ? "nega"
                 : name === "base" ? "nega" : "base";
-            selectPromptTab(target, true);
+            select(target, true);
         });
     }
+}
+
+/** 프롬프트 탭 탐색 및 가용 너비 변경 감시. */
+function initializePromptTabs() {
+    bindPromptTabs("", selectPromptTab);
     for (const id of ["base_prompt", "negative_prompt"]) {
         getInput(id).addEventListener("input", resizeVisiblePrompt);
     }
@@ -1281,6 +1291,14 @@ async function loadCacheSummary() {
     return refreshed;
 }
 
+/** 공통 캐시 사용량 바 및 접근성 상태 반영. */
+function syncCacheMeter(meter, fill, ratio) {
+    getInput(fill).style.width = Math.min(100, ratio ?? 0) + "%";
+    if (ratio === null) meter.removeAttribute("aria-valuenow");
+    else meter.setAttribute("aria-valuenow", String(Math.min(100, Math.round(ratio))));
+    meter.classList.toggle("over-limit", ratio !== null && ratio > 100);
+}
+
 /** 저장된 캐시 용량 정책 기준 사용량 표시. */
 function updateCacheMeter() {
     const meter = getInput("cache-meter");
@@ -1292,10 +1310,7 @@ function updateCacheMeter() {
     getInput("overview-cache-limit").textContent = limit === null ? "/ — MB" : "/ " + Number(limit.toFixed(2)) + " MB";
     const overviewMeter = getInput("overview-cache-meter");
     for (const [bar, fill] of [[meter, "cache-meter-fill"], [overviewMeter, "overview-cache-fill"]]) {
-        getInput(fill).style.width = Math.min(100, ratio) + "%";
-        if (usage === null || limit === null) bar.removeAttribute("aria-valuenow");
-        else bar.setAttribute("aria-valuenow", String(Math.min(100, Math.round(ratio))));
-        bar.classList.toggle("over-limit", ratio > 100);
+        syncCacheMeter(bar, fill, usage === null || limit === null ? null : ratio);
     }
     label.textContent = usage === null || limit === null ? "저장된 용량 확인 중..."
         : `${usage.toFixed(2)} / ${limit.toFixed(2)} MB · ${ratio.toFixed(1)}%`;
@@ -1308,7 +1323,8 @@ function updateFavoriteFilter(prefix, images, only) {
     const all = getInput(prefix + "-filter-all");
     const favorite = getInput(prefix + "-filter-favorite");
     all.textContent = "전체 " + images.length;
-    favorite.textContent = "★ 즐겨찾기 " + images.filter(image => image.favorite === true).length;
+    const count = images.filter(image => image.favorite === true).length;
+    favorite.replaceChildren(createCacheActionIcon("favorite"), document.createTextNode("즐겨찾기 " + count));
     all.setAttribute("aria-pressed", String(!only));
     favorite.setAttribute("aria-pressed", String(only));
 }
@@ -3083,9 +3099,7 @@ async function loadTestCache() {
         if (testSelectedImage !== null) testSelectedImage = testCacheImageIndex.get(testSelectedImage.id) ?? null;
         const ratio = data.cache_size / data.max_cache_size * 100;
         const meter = getInput("test-cache-meter");
-        meter.setAttribute("aria-valuenow", String(Math.min(100, Math.round(ratio))));
-        meter.classList.toggle("over-limit", ratio > 100);
-        getInput("test-cache-meter-fill").style.width = Math.min(100, ratio) + "%";
+        syncCacheMeter(meter, "test-cache-meter-fill", ratio);
         getInput("test-cache-usage").textContent = (data.cache_size / 1048576).toFixed(2) + " MB / " + (data.max_cache_size / 1048576) + " MB";
         setStatus(status, "테스트 이미지 " + data.images.length + "개");
         renderTestCache();
@@ -3162,25 +3176,7 @@ async function deleteTestImage(image = null) {
 
 /** 테스트 프롬프트 탭 및 독립 생성·캐시 조작 이벤트 연결. */
 function initializeTestGeneration() {
-    for (const tab of PROMPT_TABS) {
-        const button = getInput("test-prompt-tab-" + tab);
-        const select = (name, focus = false) => {
-            for (const candidate of PROMPT_TABS) {
-                const selected = candidate === name;
-                const target = getInput("test-prompt-tab-" + candidate);
-                target.setAttribute("aria-selected", String(selected));
-                target.tabIndex = selected ? 0 : -1;
-                getInput("test-prompt-panel-" + candidate).hidden = !selected;
-                if (selected && focus) target.focus();
-            }
-        };
-        button.addEventListener("click", () => select(tab));
-        button.addEventListener("keydown", event => {
-            if (!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
-            event.preventDefault();
-            select(event.key === "Home" ? "base" : event.key === "End" ? "nega" : tab === "base" ? "nega" : "base", true);
-        });
-    }
+    bindPromptTabs("test-", (name, focus) => syncPromptTabs("test-", name, focus));
     initializeResolutionControls("test-", dimension => { testDimension = dimension; }, syncTestSettingsSummary);
     for (const id of TEST_GENERATION_IDS.filter(id => id !== "width" && id !== "height")) {
         getInput("test-" + id).addEventListener("input", () => {
@@ -3316,6 +3312,7 @@ window.addEventListener("pageshow", (event) => {
 for (const id of ["image-dialog-favorite", "test-image-favorite"]) {
     getInput(id).appendChild(createCacheActionIcon("favorite"));
 }
+for (const prefix of ["cache", "test-cache"]) getInput(prefix + "-filter-favorite").prepend(createCacheActionIcon("favorite"));
 initializeActionDialog();
 initializeDialogDismissal();
 initializeWeightCard("");

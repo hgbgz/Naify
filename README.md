@@ -203,6 +203,7 @@ Android는 공식 지원 및 정식 릴리스 검증 대상이 아닙니다. APK
 ## 개발 문서
 
 - [AGENTS.md](AGENTS.md): 코딩 강령 및 AI 협업 규칙
+- [DESIGN.md](DESIGN.md): 프론트엔드 디자인 및 UI 구현 규칙
 - [CONTRIBUTING.md](CONTRIBUTING.md): 개발 환경, 테스트 및 배포 절차
 
 ## 라이선스
