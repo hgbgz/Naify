@@ -28,7 +28,7 @@ def run() -> None:
                 root = Path(directory) / "Naify" / name
                 root.mkdir(parents=True)
                 for image_id in ("a" * 64, "b" * 64):
-                    Image.new("RGB", (64, 64), "white").save(root / (image_id + ".webp"), "WEBP")
+                    Image.new("RGB", (512, 512), "white").save(root / (image_id + ".webp"), "WEBP")
                 (root / ("a" * 64 + ".favorite")).touch()
         # CI에서 제한된 80번 대신 임시 포트로 동일한 리스너 충돌 및 복구 검증.
         blocker = socket.socket(socket.AF_INET, socket.SOCK_STREAM)

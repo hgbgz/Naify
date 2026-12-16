@@ -1,5 +1,14 @@
 """일반·테스트 상세 순환 탐색 및 실제 터치 제스처 검증."""
-from playwright.sync_api import BrowserContext, Page, expect
+from playwright.sync_api import BrowserContext, Locator, Page, expect
+
+
+def open_thumbnail(card: Locator) -> None:
+    """즐겨찾기 오버레이와 겹치지 않는 썸네일 왼쪽 아래 클릭."""
+    button = card.locator(".cache-image-link")
+    expect(button.locator("img.is-loaded")).to_be_visible()
+    box = button.bounding_box()
+    assert box is not None
+    button.click(position={"x": box["width"] * 0.2, "y": box["height"] * 0.75})
 
 
 def swipe(context: BrowserContext, page: Page, stage, dx: float, dy: float) -> None:
@@ -33,7 +42,7 @@ def verify_image_viewer(desktop: Page, mobile: Page, mobile_context: BrowserCont
             cards = page.locator("#" + gallery_id + " figure")
             expect(cards).to_have_count(2)
             cards.first.scroll_into_view_if_needed()
-            cards.first.locator(".cache-image-link").click()
+            open_thumbnail(cards.first)
             dialog = page.locator("#" + dialog_id)
             stage = dialog.locator(".image-viewer")
             position = page.locator("#" + position_id)
@@ -59,11 +68,14 @@ def verify_image_viewer(desktop: Page, mobile: Page, mobile_context: BrowserCont
                 following.click()
                 expect(position).to_have_text("1 / 2")
             else:
-                swipe(mobile_context, page, stage, -48, 0)
+                box = stage.bounding_box()
+                assert box is not None and box["width"] >= 120
+                distance = min(100, box["width"] * 0.5)
+                swipe(mobile_context, page, stage, -distance, 0)
                 expect(position).to_have_text("2 / 2")
-                swipe(mobile_context, page, stage, -48, 0)
+                swipe(mobile_context, page, stage, -distance, 0)
                 expect(position).to_have_text("1 / 2")
-                swipe(mobile_context, page, stage, 48, 0)
+                swipe(mobile_context, page, stage, distance, 0)
                 expect(position).to_have_text("2 / 2")
                 swipe(mobile_context, page, stage, 0, -42)
                 expect(position).to_have_text("2 / 2")
@@ -74,7 +86,7 @@ def verify_image_viewer(desktop: Page, mobile: Page, mobile_context: BrowserCont
             page.locator("#" + prefix + "-filter-favorite").click()
             expect(cards).to_have_count(1)
             cards.first.scroll_into_view_if_needed()
-            cards.first.locator(".cache-image-link").click()
+            open_thumbnail(cards.first)
             expect(position).to_have_text("1 / 1")
             expect(previous).to_be_disabled()
             expect(following).to_be_disabled()
