@@ -306,16 +306,12 @@
             <div class="card-heading image-dialog-heading">
                 <h2 id="image-dialog-title">이미지 상세</h2>
                 <div class="image-dialog-heading-actions">
+                    <span id="image-position" class="image-viewer-position" aria-live="polite"></span>
                     <button type="button" id="image-dialog-favorite" data-icon="favorite" class="dialog-favorite-button icon-button" aria-label="즐겨찾기 추가" aria-pressed="false" disabled></button>
                     <button type="button" id="image-dialog-close" data-icon="close" data-dialog-dismiss class="icon-button" aria-label="닫기" data-button="secondary"></button>
                 </div>
             </div>
-            <div class="image-navigation">
-                <button type="button" id="image-prev"  data-button="secondary">이전</button>
-                <span id="image-position" aria-live="polite"></span>
-                <button type="button" id="image-next"  data-button="secondary">다음</button>
-            </div>
-            <img id="image-dialog-preview" alt="선택한 이미지 확대 미리보기">
+            <div data-image-viewer><img id="image-dialog-preview" alt="선택한 이미지 확대 미리보기"></div>
             <dl class="image-file-info">
                 <div><dt>수정 날짜</dt><dd id="image-date">—</dd></div>
                 <div><dt>수정 시간</dt><dd id="image-time">—</dd></div>
@@ -341,8 +337,8 @@
             </div>
         </dialog>
         <dialog id="test-image-dialog" class="image-dialog test-image-dialog" aria-labelledby="test-image-title">
-            <div class="card-heading image-dialog-heading"><h2 id="test-image-title">테스트 이미지</h2><div class="image-dialog-heading-actions"><button type="button" id="test-image-favorite" data-icon="favorite" class="dialog-favorite-button icon-button" aria-label="즐겨찾기 추가" aria-pressed="false" disabled></button><button type="button" id="test-image-close" data-icon="close" data-dialog-dismiss class="icon-button" aria-label="닫기" data-button="secondary"></button></div></div>
-            <img id="test-image-preview" alt="테스트 이미지 확대 미리보기">
+            <div class="card-heading image-dialog-heading"><h2 id="test-image-title">테스트 이미지</h2><div class="image-dialog-heading-actions"><span id="test-image-position" class="image-viewer-position" aria-live="polite"></span><button type="button" id="test-image-favorite" data-icon="favorite" class="dialog-favorite-button icon-button" aria-label="즐겨찾기 추가" aria-pressed="false" disabled></button><button type="button" id="test-image-close" data-icon="close" data-dialog-dismiss class="icon-button" aria-label="닫기" data-button="secondary"></button></div></div>
+            <div data-image-viewer><img id="test-image-preview" alt="테스트 이미지 확대 미리보기"></div>
             <div class="test-image-actions">
                 <button type="button" id="test-image-restore" data-button="primary">이미지 설정 불러오기</button>
                 <button type="button" id="test-image-delete"  data-button="danger">이미지 삭제</button>

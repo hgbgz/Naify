@@ -4,6 +4,8 @@ const ICON_PATHS = Object.freeze({
     info: ["M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18","M12 11v5m0-8h.01"],
     close: ["M6 6l12 12","M18 6 6 18"],
     chevron: ["m6 9 6 6 6-6"],
+    left: ["m15 6-6 6 6 6"],
+    right: ["m9 6 6 6-6 6"],
     create: ["M12 5v14","M5 12h14"],
     rename: ["M4 20l4-1L20 7l-4-4L4 15Z","M13 6l4 4"],
     original: ["M20 4v7h-7","M20 11a8 8 0 1 0-2.9 7.2"],

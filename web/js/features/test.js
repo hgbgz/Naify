@@ -5,6 +5,7 @@ import { askAction } from "../components/dialog.js";
 import { setStatus, syncCacheMeter } from "../components/feedback.js";
 import { Gallery } from "../components/gallery.js";
 import { populateThumbnail } from "../components/thumbnail.js";
+import { ImageViewer } from "../components/image-viewer.js";
 import { createTestResult } from "./test-result.js";
 import { Favorites, updateFavoriteFilter } from "./favorites.js";
 import { MIN_RESOLUTION, MAX_RESOLUTION_SUM, RESOLUTION_STEP, normalizeResolutionFields, initializeResolutionControls } from "../components/fields.js";
@@ -38,6 +39,7 @@ export function createTestManager(hooks) {
     }
     let testCacheBusy = false;
     let testSelectedImage = null;
+    let viewer;
     const testCompactQuery = window.matchMedia("(max-width: 900px)");
     let testSettingsExpanded = !testCompactQuery.matches;
     
@@ -365,9 +367,10 @@ export function createTestManager(hooks) {
     }
     
     /** 테스트 이미지 상세 모달 및 선택 상태 반영. */
-    function showTestImage(image) {
+    function showTestImage(image, direction = 0) {
         testSelectedImage = image;
-        getInput("test-image-preview").src = getTestImageUrl(image);
+        viewer.setImage(getTestImageUrl(image), direction);
+        viewer.sync();
         setStatus(getInput("test-image-status"), "");
         const dialog = getInput("test-image-dialog");
         if (!dialog.open) dialog.showModal();
@@ -399,10 +402,17 @@ export function createTestManager(hooks) {
         });
     }
 
+    /** 테스트 갤러리와 상세 탐색의 동일한 표시 순서. */
+    function visibleTestImages() {
+        const images = testCacheImages.filter(image => !testFavoritesOnly || image.favorite === true);
+        return images;
+    }
+
     /** 테스트 캐시 전체 슬롯 및 독립 필터 반영. */
     function renderTestCache() {
         updateFavoriteFilter("test-cache", testCacheImages, testFavoritesOnly);
-        const images = testCacheImages.filter(image => !testFavoritesOnly || image.favorite === true);
+        const images = visibleTestImages();
+        viewer.sync();
         testGallery.setImages(images, {emptyText: testFavoritesOnly ? "즐겨찾기 이미지가 없습니다." : "생성된 테스트 이미지가 없습니다."});
         syncTestControls();
     }
@@ -571,7 +581,7 @@ export function createTestManager(hooks) {
         });
         dialog.addEventListener("close", () => {
             testSelectedImage = null;
-            getInput("test-image-preview").removeAttribute("src");
+            viewer.sync();
             syncTestControls();
         });
     }
@@ -609,6 +619,10 @@ export function createTestManager(hooks) {
         if (hooks.active() && !testInitialized) loadSavedTestSettings();
     }
     function bind() {
+        viewer = new ImageViewer(getInput("test-image-dialog"), getInput("test-image-position"), {
+            images: visibleTestImages, selectedId: () => testSelectedImage?.id,
+            url: getTestImageUrl, select: showTestImage
+        });
         testGallery = new Gallery(getInput("test-cache-gallery"), {
             root: getInput("dashboard-content"), idKey: "testImageId", idAttribute: "data-test-image-id",
             getUrl: getTestImageUrl, getImage: id => testCacheImageIndex.get(id),

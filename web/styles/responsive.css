@@ -59,7 +59,7 @@
     .cache-action-button svg { width: 14px; height: 14px; }
     .server-log-actions { width: 100%; justify-content: space-between; }
     .image-dialog { padding: 14px; }
-    #image-dialog-preview { max-height: 48dvh; }
+    .image-viewer img { max-height: 48dvh; }
     .image-dialog-regenerate { grid-template-columns: repeat(2,minmax(0,1fr)); }
     #image-delete { grid-column: 1/-1; }
     .image-file-info { gap: 4px; }

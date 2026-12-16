@@ -12,6 +12,7 @@ import httpx
 from playwright.sync_api import sync_playwright, expect
 from PIL import Image
 from browser_generation import verify_generation_ui
+from browser_image_viewer import verify_image_viewer
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = "http://127.0.0.1:8000"
@@ -220,6 +221,8 @@ def run() -> None:
                     expect(small.locator("[data-frame-mounted=true]")).to_have_count(13)
                     assert small.locator("[data-frame-mounted=true]").evaluate_all("(frames) => frames.every(frame => frame.querySelectorAll(':scope > .frame-heading').length === 1)")
                     assert small.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                    if os.name == "nt":
+                        verify_image_viewer(page, small, mobile)
                     # 많은 이미지의 전체 슬롯, 먼 위치 우선 로딩 및 스크롤 범위 유지 검증.
                     if os.name == "nt":
                         for name in ("cache", "test_cache"):

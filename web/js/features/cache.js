@@ -5,6 +5,7 @@ import { askAction } from "../components/dialog.js";
 import { setStatus, syncCacheMeter } from "../components/feedback.js";
 import { Gallery } from "../components/gallery.js";
 import { populateThumbnail } from "../components/thumbnail.js";
+import { ImageViewer } from "../components/image-viewer.js";
 import { createLivePreview } from "./live-preview.js";
 import { Favorites, updateFavoriteFilter } from "./favorites.js";
 
@@ -202,24 +203,12 @@ export function createCacheManager(hooks) {
         getInput("clear-cache").disabled = !hooks.connected() || hooks.restarting() || clearingCache || regeneratingImages.size > 0 || deletingImages.size > 0;
     }
     
+    let viewer;
     /** 선택 이미지와 정렬된 갤러리 순서의 탐색 상태 동기화. */
     function syncImageNavigation() {
-        const images = sortedCacheImages();
-        const index = images.findIndex(image => image.id === selectedCacheImage?.id);
-        getInput("image-prev").disabled = index <= 0;
-        getInput("image-next").disabled = index < 0 || index >= images.length - 1;
-        getInput("image-position").textContent = index < 0 ? "—" : `${index + 1} / ${images.length}`;
+        viewer.sync();
     }
-    
-    /** 현재 정렬 순서의 인접 캐시 이미지 선택. */
-    function navigateImage(offset) {
-        const images = sortedCacheImages();
-        const index = images.findIndex(image => image.id === selectedCacheImage?.id);
-        const target = images[index + offset];
-        if (index >= 0 && target) showImageDialog(target);
-    }
-    
-    
+
     /** 파일 수정 시각을 이용한 동일 이미지 ID의 브라우저 캐시 우회. */
     function getCacheImageUrl(image) {
         const revision = regeneratedImageVersions.get(image.id) ?? 0;
@@ -412,12 +401,12 @@ export function createCacheManager(hooks) {
     }
     
     /** 선택 이미지 상세 표시 및 재생성 정보 조회. */
-    async function showImageDialog(image) {
+    async function showImageDialog(image, direction = 0) {
         const version = ++imageDialogVersion;
         selectedCacheImage = image;
         selectedImageRegenerable = false;
         const imageId = image.id;
-        getInput("image-dialog-preview").src = getCacheImageUrl(image);
+        viewer.setImage(getCacheImageUrl(image), direction);
         getInput("image-dialog-path").value = image.path;
         const date = new Date(image.modified_at * 1000);
         getInput("image-date").textContent = date.toLocaleDateString("ko-KR");
@@ -495,7 +484,7 @@ export function createCacheManager(hooks) {
                 if (updatedImage && refreshed !== false) {
                     await showImageDialog(updatedImage);
                 } else {
-                    getInput("image-dialog-preview").src = getCacheImageUrl(selectedCacheImage);
+                    viewer.setImage(getCacheImageUrl(selectedCacheImage));
                 }
                 if (selectedCacheImage?.id === imageId) showTemporaryStatus(status, message);
             }
@@ -648,8 +637,10 @@ export function createCacheManager(hooks) {
             syncImageNavigation();
         });
         initializeCacheColumns();
-        getInput("image-prev").addEventListener("click", () => navigateImage(-1));
-        getInput("image-next").addEventListener("click", () => navigateImage(1));
+        viewer = new ImageViewer(getInput("image-dialog"), getInput("image-position"), {
+            images: sortedCacheImages, selectedId: () => selectedCacheImage?.id,
+            url: getCacheImageUrl, select: showImageDialog
+        });
         getInput("copy-metadata").addEventListener("click", async () => {
             try {
                 await navigator.clipboard.writeText(getInput("image-metadata").textContent);
@@ -667,7 +658,7 @@ export function createCacheManager(hooks) {
             imageDialogVersion += 1;
             selectedCacheImage = null;
             selectedImageRegenerable = false;
-            getInput("image-dialog-preview").removeAttribute("src");
+            viewer.sync();
         });
         getInput("image-regenerate-original").addEventListener("click", () => regenerateSelectedImage("original"));
         getInput("image-regenerate-current").addEventListener("click", () => regenerateSelectedImage("current"));
