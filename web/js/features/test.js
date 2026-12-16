@@ -26,7 +26,7 @@ export function createTestManager(hooks) {
     let testRequestSequence = 0;
     let testDisplayedSequence = 0;
     let testPreviewRevision = 0;
-    const result = createTestResult({onChange: syncTestControls});
+    const testResult = createTestResult({onChange: syncTestControls});
     let testCacheVersion = 0;
     let testCacheImages = [];
     let testCacheImageIndex = new Map();
@@ -67,10 +67,10 @@ export function createTestManager(hooks) {
         const width = getInput("test-width").value || "—";
         const height = getInput("test-height").value || "—";
         const steps = getInput("test-steps").value || "—";
-        if (!result.hasResolution && Number(width) >= MIN_RESOLUTION && Number(height) >= MIN_RESOLUTION &&
+        if (!testResult.hasResolution && Number(width) >= MIN_RESOLUTION && Number(height) >= MIN_RESOLUTION &&
             Number(width) % RESOLUTION_STEP === 0 && Number(height) % RESOLUTION_STEP === 0 &&
             Number(width) + Number(height) <= MAX_RESOLUTION_SUM) {
-            result.setRatio(Number(width), Number(height));
+            testResult.setRatio(Number(width), Number(height));
         }
         getInput("test-settings-summary").textContent = width + " × " + height + " · " + steps + " steps · " + samplerName;
         setFrameExpanded(getInput("test-settings-toggle"), testSettingsExpanded);
@@ -81,8 +81,8 @@ export function createTestManager(hooks) {
     function showTestRequest(request) {
         testDisplayedSequence = request.sequence;
         testPreviewRevision = 0;
-        result.setResolution(request.width, request.height);
-        result.set(null);
+        testResult.setResolution(request.width, request.height);
+        testResult.set(null);
     }
     
     /** 좁은 화면에서 생성 조작 영역만 본문 외부의 하단으로 이동. */
@@ -115,7 +115,7 @@ export function createTestManager(hooks) {
                 button.disabled = !connected || testCacheBusy || (button.dataset.testAction === "delete" && (image.favorite || favorites.has(image.id)));
             }
         }
-        const resultAvailable = result.imageId !== null && testCacheImageIndex.has(result.imageId);
+        const resultAvailable = testResult.imageId !== null && testCacheImageIndex.has(testResult.imageId);
         getInput("test-result-open").disabled = !resultAvailable;
         favorites.sync(getInput("test-image-favorite"), testSelectedImage);
         getInput("test-image-restore").disabled = !connected || testCacheBusy || testSelectedImage === null;
@@ -265,9 +265,9 @@ export function createTestManager(hooks) {
             if (!response.ok) return;
             const blob = await response.blob();
             const request = testRequests.get(token);
-            if (result.imageId === null && request?.sequence === testDisplayedSequence &&
+            if (testResult.imageId === null && request?.sequence === testDisplayedSequence &&
                 testPreviewRevision === revision && hooks.connected() &&
-                hooks.queue().active?.test_token === token) result.set(blob);
+                hooks.queue().active?.test_token === token) testResult.set(blob);
         } catch (error) {
             // 중간 프리뷰 오류와 최종 생성 결과의 분리.
         }
@@ -277,7 +277,7 @@ export function createTestManager(hooks) {
     function syncTestProgress() {
         const active = hooks.connected() && testRequests.has(hooks.queue().active?.test_token) ? hooks.queue().active : null;
         if (active === null) {
-            if (!result.hasResolution) {
+            if (!testResult.hasResolution) {
                 const next = testRequests.values().next().value;
                 if (next && next.sequence > testDisplayedSequence) showTestRequest(next);
             }
@@ -340,14 +340,14 @@ export function createTestManager(hooks) {
             if (sequence >= testDisplayedSequence) {
                 testDisplayedSequence = sequence;
                 testPreviewRevision = 0;
-                result.setResolution(request.width, request.height);
-                result.set(blob, imageId);
+                testResult.setResolution(request.width, request.height);
+                testResult.set(blob, imageId);
             }
         } catch (error) {
             setStatus(status, "테스트 생성 실패: " + error.message, "error");
             if (sequence === testDisplayedSequence) {
-                result.clearResolution();
-                result.set(null);
+                testResult.clearResolution();
+                testResult.set(null);
                 syncTestSettingsSummary();
             }
         } finally {
@@ -551,9 +551,9 @@ export function createTestManager(hooks) {
             getInput("test_webp_quality").removeAttribute("aria-invalid");
             setStatus(getInput("test-cache-action-status"), "");
         });
-        result.bind();
+        testResult.bind();
         getInput("test-result-open").addEventListener("click", () => {
-            const image = testCacheImageIndex.get(result.imageId);
+            const image = testCacheImageIndex.get(testResult.imageId);
             if (image) showTestImage(image);
         });
         getInput("test-image-favorite").addEventListener("click", () => {

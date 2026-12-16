@@ -74,3 +74,5 @@ python -m PyInstaller --onefile --windowed --add-data "web;web" --name Naify mai
 - 배포 전 Windows에서 직접 실행, 이미지 생성, 안전 종료를 확인한다. 정식 배포는 사용자 승인 후에만 진행한다.
 
 코드 및 문서 변경 후 diff와 테스트 결과를 검토한다. 문서만 변경하고 자동 개발 빌드를 원하지 않을 때는 커밋 제목에 [skip ci]를 사용한다. 이 경우 해당 커밋의 CI 검증 및 릴리스는 생성되지 않는다.
+
+브라우저 스모크 테스트는 Windows 캐시 fixture에서 모의 생성·재생성 및 SSE 연결 복구 검증도 수행한다. 실제 NovelAI 호출은 하지 않는다.

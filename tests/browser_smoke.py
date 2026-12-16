@@ -11,6 +11,7 @@ from pathlib import Path
 import httpx
 from playwright.sync_api import sync_playwright, expect
 from PIL import Image
+from browser_generation import verify_generation_ui
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = "http://127.0.0.1:8000"
@@ -257,6 +258,11 @@ def run() -> None:
                         b.classList.contains("secondary-button") === (b.dataset.button === "secondary")
                         && b.classList.contains("danger-button") === (b.dataset.button === "danger"))""")
                     assert page.evaluate("""() => [...document.querySelectorAll("button[data-icon]")].every(b => b.querySelectorAll("svg").length === 1)""")
+                    assert page.evaluate("""() => [...document.querySelectorAll("[data-cache-action=delete], [data-test-action=delete]")].every(b =>
+                        b.dataset.button === "danger" && b.classList.contains("danger-button"))""")
+                    assert page.evaluate("""() => [...document.querySelectorAll("[data-frame-mounted=true] > .frame-heading")].every(h =>
+                        ["default","compact","wrap"].includes(h.dataset.variant) &&
+                        ["normal","flush"].includes(h.dataset.spacing))""")
                     # 실제 렌더링 결과 보관 및 좁은 창·가로 화면의 가로 넘침 확인.
                     screenshot_dir = Path(os.environ.get("NAIFY_UI_SCREENSHOTS", directory))
                     screenshot_dir.mkdir(parents=True, exist_ok=True)
@@ -268,6 +274,8 @@ def run() -> None:
                             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, height, tab)
                             page.screenshot(path=str(screenshot_dir / f"{width}x{height}-{tab}.png"), animations="disabled")
                     assert not errors, errors
+                    if os.name == "nt":
+                        verify_generation_ui(browser, ORIGIN)
                     mobile.close()
                     desktop.close()
                     browser.close()
