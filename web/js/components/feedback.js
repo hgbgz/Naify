@@ -16,3 +16,26 @@ export function syncCacheMeter(meter, fill, ratio) {
     meter.classList.toggle("over-limit", ratio !== null && ratio > 100);
 }
 
+
+/** 상태 메시지별 자동 숨김과 변경 통지. */
+export class StatusFeedback {
+    #timers = new WeakMap();
+    #onChange;
+    constructor(onChange = () => {}) { this.#onChange = onChange; }
+    cancel(element) {
+        clearTimeout(this.#timers.get(element));
+        this.#timers.delete(element);
+    }
+    /** 지정 시간 동안 작업 결과 표시. */
+    show(element, message, delay = 4000) {
+        clearTimeout(this.#timers.get(element));
+        setStatus(element, message, /실패|오류|못했습니다|잘못된/.test(message) ? "error" : /완료|저장됨|변경되었|취소했습니다|복사했습니다/.test(message) ? "success" : "neutral");
+        const timer = setTimeout(() => {
+            if (element.textContent === message) element.textContent = "";
+            this.#timers.delete(element);
+            this.#onChange(element);
+        }, delay);
+        this.#timers.set(element, timer);
+        this.#onChange(element);
+    }
+}

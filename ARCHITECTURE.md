@@ -13,8 +13,11 @@
 ## 현재 구현
 Frame 선언(data-frame, data-frame-heading, data-frame-title)은 단일 header template으로 마운트. 기존 ID와 입력 노드 유지. Field 선언은 공통 field-template 사용. 일반/테스트 가중치는 단일 weight-card-template 사용, test- 접두사로 독립 상태 유지. Frame.setExpanded로 aria-expanded와 콘텐츠 표시 동기화. Gallery는 각 인스턴스가 슬롯·Observer를 소유하며 콜백으로 기능에 연결. TabGroup은 일반/테스트 프롬프트와 상단 탭의 키보드 탐색을 공통 처리. Updater는 private 상태와 공개 check/install/restarting 사용. 단순 유틸리티·모달·아이콘·피드백 함수 별도 모듈.
 
+## 설정 화면 마이그레이션
+SettingsManager가 프리셋 및 저장의 결합된 트랜잭션, 저장 스냅샷, 변경 상태를 소유. 외부 읽기는 복사본, 수정은 공개 메서드. API 키 작업 분리. 공통 가중치 컨트롤 및 StatusFeedback 분리.
+
 ## 다음 마이그레이션
-Settings/Presets/ApiKey, Cache/Test, Queue/Connection/Logs/Dashboard, Tutorial을 기능별 상태 소유자로 분리. 단일 조립 지점에서 콜백과 제한적인 변경 이벤트 연결. 모든 버튼·입력·툴팁 구조 표준화, 시각 및 패키징 검증. 현재 manager.js에 잔존한 상태를 전체 완료로 취급하지 않음.
+Cache/Test, Queue/Connection/Logs/Dashboard, Tutorial을 기능별 상태 소유자로 분리. 단일 조립 지점에서 콜백과 제한적인 변경 이벤트 연결. 모든 버튼·입력·툴팁 구조 표준화, 시각 및 패키징 검증. 현재 manager.js에 잔존한 상태를 전체 완료로 취급하지 않음.
 
 ## 검증
 기준 a5be179 빌드 #17 성공. 기존 Python/Chromium 검증 유지. 구조 검사 및 렌더링 비교 추가, 백엔드 diff 금지. 모든 단계 통과 후 버전 메타데이터 v1.4.0 적용 및 배포.
