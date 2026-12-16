@@ -1,5 +1,6 @@
 import { getInput } from "../core/utils.js";
 import { Frame } from "./frame.js";
+import { createCacheActionIcon } from "./icons.js";
 
 export const WEIGHT_IDS = ["url_prompt_weight_enabled", "url_prompt_weight", "url_character_weight"];
 export const WEIGHT_NUMBER_IDS = WEIGHT_IDS.slice(1);
@@ -87,9 +88,39 @@ export function initializeWeightCard(prefix, notify = () => {}) {
             notify();
         });
     }
-    const info = getInput(prefix + "weight-card").querySelector(".weight-info");
-    info.addEventListener("click", () => info.setAttribute("aria-expanded", String(info.getAttribute("aria-expanded") !== "true")));
-    info.addEventListener("blur", () => info.setAttribute("aria-expanded", "false"));
     syncWeightCard(prefix);
 }
 
+
+/** 네이티브 버튼의 표준 유형 및 아이콘 적용. 기존 ID와 이벤트 대상 보존. */
+export function setButtonVariant(button, variant) {
+    if (!["primary", "secondary", "danger"].includes(variant)) throw new Error("알 수 없는 버튼 유형");
+    button.dataset.button = variant;
+    button.classList.toggle("secondary-button", variant === "secondary");
+    button.classList.toggle("danger-button", variant === "danger");
+}
+
+/** 동적 버튼도 동일 유형과 아이콘 생성 규칙 사용. */
+export function createButton({variant = "primary", className = "", icon, label, text = "", title}) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = className;
+    setButtonVariant(button, variant);
+    if (label) button.setAttribute("aria-label", label);
+    if (title) button.title = title;
+    if (icon) button.appendChild(createCacheActionIcon(icon));
+    if (text) button.appendChild(document.createTextNode(text));
+    return button;
+}
+
+/** 정적 선언의 공통 버튼과 도움말 동작 연결. */
+export function mountControls() {
+    for (const button of document.querySelectorAll("button[data-button]")) setButtonVariant(button, button.dataset.button);
+    for (const button of document.querySelectorAll("button[data-icon]")) {
+        if (!button.querySelector("svg")) button.prepend(createCacheActionIcon(button.dataset.icon));
+    }
+    for (const button of document.querySelectorAll("button[data-tooltip]")) {
+        button.addEventListener("click", () => button.setAttribute("aria-expanded", String(button.getAttribute("aria-expanded") !== "true")));
+        button.addEventListener("blur", () => button.setAttribute("aria-expanded", "false"));
+    }
+}

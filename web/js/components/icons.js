@@ -15,6 +15,7 @@ export function createCacheActionIcon(action) {
     const paths = action === "delete"
         ? ["M3 6h18", "M9 6V4h6v2", "M5 6l1 15h12l1-15", "M10 10v7", "M14 10v7"]
         : action === "favorite" ? ["M12 2.5l2.93 5.94 6.56.95-4.75 4.63 1.12 6.53L12 17.47l-5.86 3.08 1.12-6.53-4.75-4.63 6.56-.95Z"]
+        : action === "info" ? ["M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18", "M12 11v5m0-8h.01"]
         : action === "close" ? ["M6 6l12 12", "M18 6 6 18"]
         : action === "chevron" ? ["m6 9 6 6 6-6"]
         : action === "create" ? ["M12 5v14", "M5 12h14"]

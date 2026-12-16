@@ -93,7 +93,7 @@ export function createDashboard(hooks) {
     }
     
     const PROMPT_TABS = ["base", "nega"];
-    const promptTabs = new Map(["", "test-"].map(prefix => [prefix, new TabGroup(PROMPT_TABS, prefix + "prompt-tab-", prefix + "prompt-panel-")]));
+    const promptTabs = new TabGroup(PROMPT_TABS, "prompt-tab-", "prompt-panel-");
     let currentPromptTab = "base";
     let promptWidth = 0;
     
@@ -107,26 +107,18 @@ export function createDashboard(hooks) {
         textarea.style.height = Math.ceil(textarea.scrollHeight + border) + "px";
     }
     
-    /** 공통 프롬프트 탭의 선택 및 접근성 상태 반영. */
-    function syncPromptTabs(prefix, name, focus = false) {
-        promptTabs.get(prefix).select(name, focus);
-    }
-    
+
     /** 일반 프롬프트 탭 선택 및 입력창 높이 반영. */
     function selectPromptTab(name, focus = false) {
         currentPromptTab = name;
-        syncPromptTabs("", name, focus);
+        promptTabs.select(name, focus);
         resizeVisiblePrompt();
     }
     
-    /** 일반 및 테스트 프롬프트 탭의 공통 이벤트 연결. */
-    function bindPromptTabs(prefix, select) {
-        promptTabs.get(prefix).bind(select);
-    }
-    
+
     /** 프롬프트 탭 탐색 및 가용 너비 변경 감시. */
     function initializePromptTabs() {
-        bindPromptTabs("", selectPromptTab);
+        promptTabs.bind(selectPromptTab);
         for (const id of ["base_prompt", "negative_prompt"]) {
             getInput(id).addEventListener("input", resizeVisiblePrompt);
         }

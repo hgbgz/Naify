@@ -1,8 +1,8 @@
+import { createButton } from "../components/controls.js";
 import { getInput } from "../core/utils.js";
 import { getResponseError } from "../core/api.js";
 import { askAction } from "../components/dialog.js";
 import { setStatus, syncCacheMeter } from "../components/feedback.js";
-import { createCacheActionIcon } from "../components/icons.js";
 import { Gallery, loadThumbnail } from "../components/gallery.js";
 import { Favorites, updateFavoriteFilter } from "../components/favorites.js";
 import { MIN_RESOLUTION, MAX_RESOLUTION_SUM, RESOLUTION_STEP, normalizeResolutionFields, initializeResolutionControls } from "../components/fields.js";
@@ -417,22 +417,15 @@ export function createTestManager(hooks) {
         });
         const actions = document.createElement("div");
         actions.className = "test-thumbnail-actions";
-        const restore = document.createElement("button");
-        restore.type = "button";
-        restore.className = "cache-action-button";
-        restore.textContent = "설정 불러오기";
+        const restore = createButton({className: "cache-action-button", text: "설정 불러오기"});
         restore.dataset.testAction = "restore";
         restore.addEventListener("click", () => {
             const current = testCacheImageIndex.get(image.id);
             if (current) restoreTestImage(current);
         });
-        const remove = document.createElement("button");
-        remove.type = "button";
-        remove.className = "cache-action-button";
+        const remove = createButton({className: "cache-action-button", icon: "delete",
+            title: "이미지 삭제", label: "테스트 이미지 삭제"});
         remove.dataset.testAction = "delete";
-        remove.title = "이미지 삭제";
-        remove.setAttribute("aria-label", "테스트 이미지 삭제");
-        remove.appendChild(createCacheActionIcon("delete"));
         remove.addEventListener("click", () => {
             const current = testCacheImageIndex.get(image.id);
             if (current) deleteTestImage(current);

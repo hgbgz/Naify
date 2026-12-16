@@ -247,6 +247,26 @@ def run() -> None:
                         expect(test_gallery.locator(".cache-placeholder").first).to_be_attached()
                         test_gallery.locator("figure[data-test-image-id]").last.scroll_into_view_if_needed()
                         expect(test_gallery.locator("figure[data-test-image-id]").last.locator("img.is-loaded")).to_be_visible()
+                    # 공통 생성 입력 정의, 버튼 유형 및 툴팁 접근성 검증.
+                    assert page.evaluate("""() => ["model", "width", "height", "steps", "prompt_guidance", "sampler", "prompt_guidance_rescale", "noise_schedule"].every(id => {
+                        const a = document.getElementById(id), b = document.getElementById("test-" + id);
+                        return ["type","min","max","step"].every(attr => a.getAttribute(attr) === b.getAttribute(attr))
+                            && (a.tagName !== "SELECT" || JSON.stringify([...a.options].map(o => o.value)) === JSON.stringify([...b.options].map(o => o.value)));
+                    })""")
+                    assert page.evaluate("""() => [...document.querySelectorAll("button[data-button]")].every(b =>
+                        b.classList.contains("secondary-button") === (b.dataset.button === "secondary")
+                        && b.classList.contains("danger-button") === (b.dataset.button === "danger"))""")
+                    assert page.evaluate("""() => [...document.querySelectorAll("button[data-icon]")].every(b => b.querySelectorAll("svg").length === 1)""")
+                    # 실제 렌더링 결과 보관 및 좁은 창·가로 화면의 가로 넘침 확인.
+                    screenshot_dir = Path(os.environ.get("NAIFY_UI_SCREENSHOTS", directory))
+                    screenshot_dir.mkdir(parents=True, exist_ok=True)
+                    for width, height in ((1920, 1080), (1280, 900), (800, 600), (390, 844), (320, 568), (844, 390)):
+                        page.set_viewport_size({"width": width, "height": height})
+                        for tab in ("settings", "cache", "logs", "test"):
+                            page.locator("#tab-" + tab).click()
+                            expect(page.locator("#panel-" + tab)).to_be_visible()
+                            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, height, tab)
+                            page.screenshot(path=str(screenshot_dir / f"{width}x{height}-{tab}.png"), animations="disabled")
                     assert not errors, errors
                     mobile.close()
                     desktop.close()

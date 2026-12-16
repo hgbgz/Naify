@@ -1,3 +1,4 @@
+import { createButton } from "../components/controls.js";
 import { getInput } from "../core/utils.js";
 import { getResponseError } from "../core/api.js";
 import { askAction } from "../components/dialog.js";
@@ -235,14 +236,10 @@ export function createCacheManager(hooks) {
     
     /** 썸네일용 접근 가능한 아이콘 버튼 생성. */
     function createCacheActionButton(image, action) {
-        const button = document.createElement("button");
         const label = CACHE_ACTION_LABELS[action];
-        button.type = "button";
-        button.className = "cache-action-button";
+        const button = createButton({className: "cache-action-button", icon: action,
+            title: label, label: label + " · " + image.id.slice(0, 6)});
         button.dataset.cacheAction = action;
-        button.title = label;
-        button.setAttribute("aria-label", label + " · " + image.id.slice(0, 6));
-        button.appendChild(createCacheActionIcon(action));
         button.addEventListener("click", () => {
             const current = cacheImageIndex.get(image.id);
             if (!current) return;

@@ -49,7 +49,17 @@ jobs:
           python -m pip install playwright==1.51.0
           python -m playwright install chromium
       - name: Verify Manager in desktop and mobile Chromium
+        env:
+          NAIFY_UI_SCREENSHOTS: ui-screenshots
         run: python tests/browser_smoke.py
+      - name: Upload Manager visual verification
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Naify-Manager-UI-${{ github.sha }}
+          path: ui-screenshots/
+          if-no-files-found: ignore
+          retention-days: 14
       - run: python -m PyInstaller --onefile --windowed --add-data "web;web" --add-data "build-info.json;." --name "${{ steps.identity.outputs.exe }}" main.py
       - name: Detect updater integration changes
         id: updater_changes

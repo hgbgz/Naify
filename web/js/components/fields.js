@@ -59,6 +59,17 @@ export function initializeResolutionControls(prefix, onDimension, sync) {
 
 /** 공통 입력 행 템플릿에 네이티브 입력 연결. */
 export function mountFields() {
+    for (const declaration of document.querySelectorAll("[data-generation-fields]")) {
+        const prefix = declaration.dataset.prefix ?? "";
+        const fragment = getInput("generation-fields-template").content.cloneNode(true);
+        for (const element of fragment.querySelectorAll("[id], [for]")) {
+            for (const attribute of ["id", "for"]) {
+                if (element.hasAttribute(attribute)) element.setAttribute(attribute, prefix + element.getAttribute(attribute));
+            }
+        }
+        if (!prefix) fragment.querySelector("#swap-resolution").disabled = true;
+        declaration.replaceWith(fragment);
+    }
     const template = getInput("field-template");
     for (const declaration of document.querySelectorAll("[data-field]")) {
         const row = template.content.firstElementChild.cloneNode(true);

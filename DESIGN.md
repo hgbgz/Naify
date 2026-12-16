@@ -35,12 +35,12 @@ web/styles/tokens.css의 :root 토큰을 사용한다.
 - 접기와 비활성화 구분, 입력 보존. 일반 설정의 기존 화면 방향별 동작 유지.
 
 ## 6. 버튼
-- 기본 실행 버튼, .secondary-button, .danger-button, .icon-button 재사용.
+- 기본 실행 버튼은 data-button="primary", 보조·위험 버튼은 secondary·danger 선언 사용. 동적 버튼은 createButton 사용. 아이콘은 data-icon 선언 및 공통 SVG 생성기 사용. 탭·접기·이미지 링크 등 역할 특화 컨트롤은 해당 컴포넌트 규칙 적용.
 - 같은 계층의 버튼 높이, 글자 크기 및 여백 통일. 색상만으로 상태 구분 금지.
 - 밀집 도구 모음의 기존 예외는 유지. 독자적인 버튼 디자인 지양.
 
 ## 7. 입력 컨트롤
-- 기본 HTML 입력과 공통 스타일 우선. 일반 설정은 좌측 라벨, 우측 입력.
+- 기본 HTML 입력과 공통 스타일 우선. 일반 설정은 좌측 라벨, 우측 입력. 일반·테스트 생성 입력은 generation-fields-template 단일 정의 사용.
 - 관련 입력은 한 행에 배치하고 좁은 화면에서 재배치.
 - 숫자 범위 및 간격 min/max/step 명시. .range-number-controls의 슬라이더와 수치 입력 양방향 동기화.
 - aria-invalid 및 오류 색상 사용, 서버 검증 유지. 임의 값 초기화 금지.
@@ -56,7 +56,7 @@ web/styles/tokens.css의 :root 토큰을 사용한다.
 - 조작 아이콘으로 이모지·문자 기호 사용 지양. 아이콘 전용 버튼 aria-label 지정.
 
 ## 10. 안내문 및 툴팁
-- 상시 필요하지 않은 안내는 .help-icon 및 .tooltip 활용.
+- 상시 필요하지 않은 안내는 .help-icon, .tooltip 및 data-tooltip 공통 동작 활용.
 - 호버, 키보드 포커스, 터치 접근 지원.
 - 짧고 명확한 문구, 의미별 공통 색상, 중복 설명 배제.
 - 기존 상태 메시지 처리 함수 사용.

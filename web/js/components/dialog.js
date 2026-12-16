@@ -1,4 +1,5 @@
 import { getInput } from "../core/utils.js";
+import { setButtonVariant } from "./controls.js";
 
 /** 공통 확인 및 이름 입력 모달 결과 대기. */
 export async function askAction(title, description, options = {}) {
@@ -29,7 +30,7 @@ export async function askAction(title, description, options = {}) {
     input.value = options.name ?? "";
     getInput("action-include-favorites").hidden = options.favorites !== true;
     confirmButton.textContent = options.confirm ?? "확인";
-    confirmButton.classList.toggle("danger-button", options.danger === true);
+    setButtonVariant(confirmButton, options.danger === true ? "danger" : "primary");
     dialog.returnValue = "";
     const result = await new Promise(resolve => {
         dialog.addEventListener("close", () => {

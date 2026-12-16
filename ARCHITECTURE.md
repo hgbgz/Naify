@@ -22,6 +22,9 @@ SettingsManager가 프리셋 및 저장의 결합된 트랜잭션, 저장 스냅
 ## 실시간 통신 및 화면 마이그레이션
 Connection은 SSE 연결·타임아웃·페이지 생명주기만 관리하고 DOM을 직접 조작하지 않는다. Queue는 대기열 스냅샷·취소·진행 타이머를 소유하고 외부 조회에는 복사본을 반환한다. Logs, Dashboard, Tutorial, ServerStatus는 각각 독립적인 클로저 상태 소유자. manager.js는 인스턴스 조립, 명시적인 콜백 연결 및 시작만 담당한다. 페이지 이탈 및 BFCache 복귀 시 연결과 폴링 타이머를 정리·복원한다.
 
+## 공통 UI 선언
+일반·테스트 생성 설정은 generation-fields-template에서 복제하고 ID 접두사로 상태를 구분한다. 버튼의 data-button 유형 및 data-icon은 mountControls에서 적용하며 동적 조작 버튼은 createButton 사용. 도움말은 data-tooltip 선언 사용. 구조 테스트로 로컬 모듈 경로, 계층 경계, 순환 의존성 및 템플릿 계약을 검증한다. 6개 화면 크기의 4개 탭 렌더링을 CI 산출물로 보관한다.
+
 ## 남은 검증
 모든 버튼·입력·툴팁의 공통 구조 적용 범위, 시각 기준선 비교 및 패키징 실행 검증. 검증 완료 전 전체 완료로 취급하지 않는다.
 

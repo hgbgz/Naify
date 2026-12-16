@@ -2,9 +2,8 @@ import { createCacheManager } from "./js/features/cache.js";
 import { createTestManager } from "./js/features/test.js";
 import { SettingsManager } from "./js/features/settings.js";
 import { loadApiKeyStatus, saveApiKey, setApiKeyExpanded } from "./js/features/api-key.js";
-import { initializeWeightCard } from "./js/components/controls.js";
+import { initializeWeightCard, mountControls } from "./js/components/controls.js";
 import { getInput } from "./js/core/utils.js";
-import { createCacheActionIcon } from "./js/components/icons.js";
 import { StatusFeedback, setStatus } from "./js/components/feedback.js";
 import { initializeActionDialog, initializeDialogDismissal } from "./js/components/dialog.js";
 import { mountFields } from "./js/components/fields.js";
@@ -106,6 +105,7 @@ const updater = new Updater({
 });
 mountFrames();
 mountFields();
+mountControls();
 const cache = createCacheManager({settings, feedback, showStatus: showTemporaryStatus,
     active: () => dashboard.activeTab === "cache", connected: () => queue.connected, queue: () => queue.snapshot,
     restarting: () => updater.restarting});
@@ -113,10 +113,6 @@ const test = createTestManager({settings, showStatus: showTemporaryStatus,
     active: () => dashboard.activeTab === "test", connected: () => queue.connected, queue: () => queue.snapshot,
     restarting: () => updater.restarting, imageOrigin: () => serverStatus.imageOrigin, selectTab: dashboard.select});
 
-for (const id of ["image-dialog-favorite", "test-image-favorite"]) {
-    getInput(id).appendChild(createCacheActionIcon("favorite"));
-}
-for (const prefix of ["cache", "test-cache"]) getInput(prefix + "-filter-favorite").prepend(createCacheActionIcon("favorite"));
 initializeActionDialog();
 initializeDialogDismissal();
 initializeWeightCard("", () => settings.syncDirty());
@@ -133,24 +129,7 @@ document.addEventListener("keydown", event => {
 });
 cache.bind();
 logs.bind();
-for (const [id, action] of [
-    ["action-close", "close"],
-    ["test-image-close", "close"],
-    ["test-cache-refresh", "original"],
-    ["test-cache-clear", "delete"],
-    ["image-dialog-close", "close"],
-    ["update-check", "original"],
-    ["preset-create", "create"],
-    ["preset-rename", "rename"],
-    ["preset-delete", "delete"],
-    ["image-regenerate-original", "original"],
-    ["image-regenerate-current", "current"],
-    ["image-delete", "delete"],
-    ["refresh-cache", "original"],
-    ["clear-cache", "delete"]
-]) {
-    getInput(id).prepend(createCacheActionIcon(action));
-}
+
 getInput("api-key-toggle").addEventListener("click", () => setApiKeyExpanded(getInput("api-key-fields").hidden));
 getInput("save-api-key").addEventListener("click", () => saveApiKey(showTemporaryStatus));
 queue.bind();
