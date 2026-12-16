@@ -186,7 +186,8 @@ def run() -> None:
                     expect(small.locator("#weight-warning")).to_be_visible()
                     small.locator("#url_prompt_weight_enabled").click()
                     expect(small.locator("#weight-fields")).not_to_be_visible()
-                    small.locator("#revert-settings").click()
+                    expect(small.locator("#revert-settings")).to_be_disabled()
+                    expect(small.locator(".save-actions")).not_to_be_visible()
                     if os.name == "nt":
                         for prefix, tab, attr in (("cache", "cache", "data-image-id"), ("test-cache", "test", "data-test-image-id")):
                             small.locator("#tab-" + tab).click()
