@@ -11,12 +11,12 @@ def open_thumbnail(card: Locator) -> None:
     button.click(position={"x": box["width"] * 0.2, "y": box["height"] * 0.75})
 
 
-def swipe(context: BrowserContext, page: Page, stage, dx: float, dy: float) -> None:
+def swipe(context: BrowserContext, page: Page, stage: Locator, dx: float, dy: float, *, center: bool = False) -> None:
     """Chromium 터치 입력을 사용한 실제 포인터 제스처."""
     stage.scroll_into_view_if_needed()
     box = stage.bounding_box()
     assert box is not None
-    x = box["x"] + box["width"] * (0.85 if dx < 0 else 0.15)
+    x = box["x"] + box["width"] * (0.5 if center else (0.85 if dx < 0 else 0.15))
     y = box["y"] + box["height"] * (0.85 if dy < 0 else 0.15)
     session = context.new_cdp_session(page)
     try:
@@ -56,7 +56,31 @@ def verify_image_viewer(desktop: Page, mobile: Page, mobile_context: BrowserCont
             following = stage.get_by_role("button", name="다음 이미지")
             expect(previous).to_be_enabled()
             expect(following).to_be_enabled()
+            # 이미지 안의 좌우 30% 및 중앙 40% 실측, 기본 화살표 표시 확인.
+            stage_box = stage.bounding_box()
+            assert stage_box is not None
+            for zone in (previous, following):
+                box = zone.bounding_box()
+                assert box is not None
+                assert abs(box["width"] / stage_box["width"] - 0.3) < 0.01
+                assert zone.evaluate("(el) => getComputedStyle(el).backgroundColor") == "rgba(0, 0, 0, 0)"
+            center = {"x": stage_box["width"] / 2, "y": stage_box["height"] / 2}
             if page == desktop:
+                stage.click(position=center)
+                expect(position).to_have_text("1 / 2")
+                for zone in (previous, following):
+                    expect(zone.locator("svg")).to_have_css("opacity", "0.85")
+                for zone, opposite in ((previous, following), (following, previous)):
+                    zone.hover()
+                    expect(zone.locator("svg")).to_have_css("opacity", "1")
+                    expect(stage.locator("button:hover")).to_have_count(1)
+                    page.wait_for_function("""() => {
+                        const zone = document.querySelector("dialog[open] .image-viewer-zone:hover");
+                        if (!zone) return false;
+                        const other = zone.parentElement.querySelector(".image-viewer-zone:not(:hover)");
+                        return getComputedStyle(zone, "::before").opacity === "1" &&
+                            getComputedStyle(other, "::before").opacity === "0";
+                    }""")
                 previous.click()
                 expect(position).to_have_text("2 / 2")
                 expect(preview).not_to_have_attribute("src", first_url)
@@ -68,10 +92,14 @@ def verify_image_viewer(desktop: Page, mobile: Page, mobile_context: BrowserCont
                 following.click()
                 expect(position).to_have_text("1 / 2")
             else:
+                stage.tap(position=center)
+                expect(position).to_have_text("1 / 2")
+                for zone in (previous, following):
+                    expect(zone.locator("svg")).to_have_css("opacity", "0.85")
                 box = stage.bounding_box()
                 assert box is not None and box["width"] >= 120
                 distance = min(100, box["width"] * 0.5)
-                swipe(mobile_context, page, stage, -distance, 0)
+                swipe(mobile_context, page, stage, -min(100, box["width"] * 0.35), 0, center=True)
                 expect(position).to_have_text("2 / 2")
                 swipe(mobile_context, page, stage, -distance, 0)
                 expect(position).to_have_text("1 / 2")
@@ -90,8 +118,10 @@ def verify_image_viewer(desktop: Page, mobile: Page, mobile_context: BrowserCont
             expect(position).to_have_text("1 / 1")
             expect(previous).to_be_disabled()
             expect(following).to_be_disabled()
+            expect(previous).not_to_be_visible()
+            expect(following).not_to_be_visible()
             page.keyboard.press("ArrowRight")
             expect(position).to_have_text("1 / 1")
             page.locator("#" + close_id).click()
             page.locator("#" + prefix + "-filter-all").click()
-    print("PASS: shared image viewer circular navigation, pointer swipe and favorite filter")
+    print("PASS: shared image viewer 30/40/30 zones, hover overlay, circular navigation, pointer swipe and favorite filter")
