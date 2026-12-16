@@ -44,7 +44,8 @@ class FrontendArchitectureTests(unittest.TestCase):
         for template in ("frame-heading-template", "field-template", "generation-fields-template", "weight-card-template"):
             self.assertEqual(html.count(f'<template id="{template}"'), 1)
         self.assertEqual(html.count("data-generation-fields"), 2)
-        self.assertNotRegex(html, r'<section[^>]*class="[^"]*\bsettings-card\b')
+        for classes in re.findall(r'<section[^>]*class="([^"]*)"', html):
+            self.assertNotIn("settings-card", classes.split())
         self.assertIn('type="module" src="/static/manager.js', html)
         manager = (WEB / "manager.js").read_text(encoding="utf-8")
         self.assertNotRegex(manager, r"(?m)^let\s")
