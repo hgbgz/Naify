@@ -19,6 +19,15 @@ function isValidQueueSnapshot(snapshot) {
     return valid;
 }
 
+/** 수신한 JSON 스냅샷의 한 번만 수행하는 재귀 동결. */
+function freezeSnapshot(value) {
+    if (value !== null && typeof value === "object") {
+        for (const child of Object.values(value)) freezeSnapshot(child);
+        Object.freeze(value);
+    }
+    return value;
+}
+
 /** 생성 대기열 스냅샷과 표시 상태의 단일 소유자. */
 export function createQueue(hooks) {
     /** 현재 생성 작업을 제외한 대기 요청 취소. */
@@ -52,7 +61,7 @@ export function createQueue(hooks) {
         }
     }
     
-    let queueState = { active: null, waiting: [], count: 0, cache_revision: 0 };
+    let queueState = freezeSnapshot({ active: null, waiting: [], count: 0, cache_revision: 0 });
     const QUEUE_DISPLAY_LIMIT = 6;
     let queueLayoutKey = null;
     let queueConnected = false;
@@ -159,7 +168,7 @@ export function createQueue(hooks) {
         const previousActive = queueState.active;
         const reconnected = !queueConnected;
         queueConnected = true;
-        queueState = snapshot;
+        queueState = freezeSnapshot(snapshot);
         renderGenerationQueue();
         hooks.onSnapshot(reconnected);
     
@@ -194,5 +203,5 @@ export function createQueue(hooks) {
     }
     return Object.freeze({bind, receive: receiveQueueSnapshot, disconnect, syncControls: syncCancelButton,
         startTimer, stopTimer, get connected() { return queueConnected; },
-        get snapshot() { return structuredClone(queueState); }});
+        get snapshot() { return queueState; }});
 }

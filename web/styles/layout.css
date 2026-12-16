@@ -36,7 +36,6 @@
 .port-status { margin: 4px 0; font-size: 12px; color: var(--text-secondary); overflow-wrap: anywhere; }
 
 /* 07. 서버 로그. */
-.server-log-header { flex-wrap: wrap; margin-bottom: 12px; }
 .server-log-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .server-log-container { position: relative; width: 100%; height: 280px; min-height: 160px; }
 .server-log-output { width: 100%; height: 100%; overflow: auto; padding: 12px 28px 12px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-control); background: var(--bg-input); font: 12px/1.65 Consolas,"D2Coding",monospace; white-space: pre; }
@@ -70,8 +69,6 @@
 @keyframes cache-finished { from { opacity: .75; border-color: var(--color-success); } to { opacity: 1; border-color: var(--border-color); } }
 
 /* 테스트 생성의 독립 입력 및 결과 영역. */
-.test-prompt-heading, .test-cache-heading { gap: 8px; flex-wrap: wrap; }
-.test-prompt-heading { margin-bottom: var(--section-gap); }
 .test-preset-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .test-preset-actions button { min-height: 32px; font-size: 12px; padding-inline: 8px; }
 #action-preset-field { display: grid; gap: 6px; }
@@ -90,7 +87,6 @@
 .test-url-heading button { min-height: 30px; font-size: 12px; padding-inline: 10px; }
 #test-url-preview { margin: 8px 0; padding: 10px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--radius-control); color: var(--accent-secondary); font: 12px/1.6 Consolas,"D2Coding",monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .test-url-example p { margin: 6px 0 0; }
-.test-settings-heading { margin: 0; }
 #test-settings-summary { margin: 6px 0 0; }
 #test-generation-fields { margin-top: var(--section-gap); }
 .compact-fields > .settings-fields > div { gap: 8px; margin-bottom: 8px; grid-template-columns: minmax(0,1fr) minmax(0,52%); }

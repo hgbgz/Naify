@@ -1,6 +1,6 @@
 import { getInput } from "../core/utils.js";
 import { TabGroup } from "../components/tabs.js";
-import { Frame } from "../components/frame.js";
+import { setFrameExpanded } from "../components/frame.js";
 
 /** 탭·화면 배치 및 설정 카드 표시 상태의 소유자. */
 export function createDashboard(hooks) {
@@ -73,7 +73,7 @@ export function createDashboard(hooks) {
         for (const name of ["prompt", "generation"]) {
             const button = getInput(name + "-toggle");
             const collapsed = portraitSettingsQuery.matches && collapsedSettings.has(name);
-            Frame.setExpanded(button, !collapsed);
+            setFrameExpanded(button, !collapsed);
             button.closest(".collapsible-settings-card").classList.toggle("is-collapsed", collapsed);
         }
         resizeVisiblePrompt();

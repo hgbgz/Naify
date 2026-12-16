@@ -7,7 +7,7 @@ import { Gallery, loadThumbnail } from "../components/gallery.js";
 import { Favorites, updateFavoriteFilter } from "./favorites.js";
 import { MIN_RESOLUTION, MAX_RESOLUTION_SUM, RESOLUTION_STEP, normalizeResolutionFields, initializeResolutionControls } from "../components/fields.js";
 import { WEIGHT_IDS, WEIGHT_NUMBER_IDS, syncWeightCard, loadWeightFields, collectWeights } from "../components/controls.js";
-import { Frame } from "../components/frame.js";
+import { setFrameExpanded } from "../components/frame.js";
 import { TabGroup } from "../components/tabs.js";
 
 /** 독립 테스트 설정, 생성 요청, 결과 및 테스트 캐시 소유자. */
@@ -73,7 +73,7 @@ export function createTestManager(hooks) {
             setTestPreviewRatio(Number(width), Number(height));
         }
         getInput("test-settings-summary").textContent = width + " × " + height + " · " + steps + " steps · " + samplerName;
-        Frame.setExpanded(getInput("test-settings-toggle"), testSettingsExpanded);
+        setFrameExpanded(getInput("test-settings-toggle"), testSettingsExpanded);
         getInput("test-settings-summary").hidden = testSettingsExpanded;
     }
     

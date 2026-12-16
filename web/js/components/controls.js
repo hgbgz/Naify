@@ -1,5 +1,5 @@
 import { getInput } from "../core/utils.js";
-import { Frame } from "./frame.js";
+import { setFrameExpanded } from "./frame.js";
 import { createCacheActionIcon } from "./icons.js";
 
 export const WEIGHT_IDS = ["url_prompt_weight_enabled", "url_prompt_weight", "url_character_weight"];
@@ -14,7 +14,7 @@ export function syncWeightCard(prefix, expand = null) {
     toggle.textContent = enabled ? "ON" : "OFF";
     toggle.setAttribute("aria-checked", String(enabled));
     collapse.disabled = !enabled || toggle.disabled;
-    Frame.setExpanded(collapse, expanded);
+    setFrameExpanded(collapse, expanded);
     getInput(prefix + "weight-card").classList.toggle("weight-off", !enabled);
     const summary = getInput(prefix + "weight-summary");
     summary.hidden = !enabled || expanded;

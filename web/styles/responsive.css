@@ -106,8 +106,8 @@
 @media (hover: none) { .cache-favorite-button { opacity: 1; } }
 
 @media (max-width: 480px) {
-    .weight-heading { gap: 6px; }
-    .weight-heading h2 { font-size: 16px; }
+    .frame-heading[data-variant="compact"] { gap: 6px; }
+    .frame-heading[data-variant="compact"] h2 { font-size: 16px; }
     .weight-switch { min-width: 48px; padding-inline: 8px; }
     .weight-card > .settings-fields > div, .weight-card.compact-fields > .settings-fields > div { grid-template-columns: minmax(0,1fr); gap: 6px; }
 }

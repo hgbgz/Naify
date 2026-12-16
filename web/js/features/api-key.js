@@ -1,9 +1,9 @@
 import { getInput } from "../core/utils.js";
 import { setStatus } from "../components/feedback.js";
-import { Frame } from "../components/frame.js";
+import { setFrameExpanded } from "../components/frame.js";
 
 export function setApiKeyExpanded(expanded) {
-    Frame.setExpanded(getInput("api-key-toggle"), expanded);
+    setFrameExpanded(getInput("api-key-toggle"), expanded);
 }
 
 // 04. API 키 관리.

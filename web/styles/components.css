@@ -43,7 +43,6 @@ button svg { display: block; width: 18px; height: 18px; flex: 0 0 auto; aspect-r
 /* 05. 생성 설정. */
 .card-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .card-heading h2 { margin: 0; min-width: 0; }
-.preset-heading { margin-bottom: var(--section-gap); }
 .preset-controls { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 8px; }
 .preset-controls select { width: 100%; }
 .preset-actions { display: flex; gap: 6px; }
@@ -68,7 +67,6 @@ button svg { display: block; width: 18px; height: 18px; flex: 0 0 auto; aspect-r
 .image-metadata summary::-webkit-details-marker { display: none; }
 .image-metadata summary svg { width: 18px; height: 18px; flex: none; transition: transform var(--motion-normal); }
 .image-metadata[open] summary svg { transform: rotate(180deg); }
-.api-key-panel .card-heading h2 { width: 100%; }
 .api-key-panel-content { padding-top: var(--section-gap); }
 .api-key-panel-content > .settings-fields { margin-bottom: var(--section-gap); }
 .api-key-panel-content > .settings-fields > div > #api-key { width: 100%; }
@@ -76,8 +74,6 @@ button svg { display: block; width: 18px; height: 18px; flex: 0 0 auto; aspect-r
 
 /* URL 프롬프트 가중치: 공통 카드, 제목 및 설정 행 스타일 재사용. */
 .weight-card.weight-off { background: var(--bg-input); }
-.weight-heading { gap: 8px; position: relative; }
-.weight-heading h2 { flex: 1; }
 .weight-heading-toggle { gap: 8px; }
 .weight-heading-toggle:disabled { opacity: 1; cursor: default; }
 .weight-off .weight-heading-toggle { color: var(--text-secondary); }
@@ -199,5 +195,9 @@ button svg { display: block; width: 18px; height: 18px; flex: 0 0 auto; aspect-r
 .action-dialog-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: var(--section-gap); }
 
 .frame-heading[data-spacing="normal"] { margin-bottom: var(--section-gap); }
-.frame-heading[data-spacing="normal"] h2, .frame-heading[data-spacing="flush"] h2 { width: 100%; }
+.frame-heading { position: relative; }
+.frame-heading h2 { flex: 1 1 auto; }
+.frame-heading[data-variant="compact"], .frame-heading[data-variant="wrap"] { gap: 8px; }
+.frame-heading[data-variant="wrap"] { flex-wrap: wrap; }
+.frame-heading h2:only-child { width: 100%; }
 .frame-heading[data-spacing="flush"] { margin-bottom: 0; }
