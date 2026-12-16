@@ -31,6 +31,9 @@ class GenerationPrompt(BaseModel):
 
     base_prompt: str = ""
     negative_prompt: str = ""
+    url_prompt_weight_enabled: bool = False
+    url_prompt_weight: float = Field(default=1.0, ge=0.0, le=10.0, multiple_of=0.1)
+    url_character_weight: float = Field(default=1.0, ge=0.0, le=10.0, multiple_of=0.1)
 
 
 class GenerationConfig(BaseModel):

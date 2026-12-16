@@ -473,3 +473,20 @@ button svg { display: block; width: 18px; height: 18px; flex: 0 0 auto; aspect-r
 @media (hover: none) { .cache-favorite-button { opacity: 1; } }
 
 .port-status { margin: 4px 0; font-size: 12px; color: var(--text-secondary); overflow-wrap: anywhere; }
+
+/* URL 프롬프트 가중치 카드. */
+.weight-card.weight-off { background: var(--bg-input); }
+.weight-off h2 { color: var(--text-secondary); }
+.weight-heading { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; position: relative; }
+.weight-heading h2 { margin: 0; flex: 1 1 auto; }
+.weight-heading button { min-height: 32px; padding: 0 10px; }
+.weight-switch[aria-checked="true"] { color: var(--color-success); border-color: var(--color-success); }
+.weight-collapse[aria-expanded="true"] { transform: rotate(180deg); }
+.weight-warning { display: none; position: absolute; z-index: 5; right: 0; top: 100%; max-width: 100%; padding: 8px 12px; background: var(--bg-input); border: 1px solid var(--control-border); border-radius: var(--radius-control); color: var(--color-warning); font-size: var(--text-small); }
+.weight-info:hover + .weight-warning, .weight-info:focus-visible + .weight-warning, .weight-info[aria-expanded="true"] + .weight-warning { display: block; }
+.weight-fields { margin-top: var(--section-gap); }
+.weight-row { display: grid; grid-template-columns: minmax(0,1fr) 80px; gap: 6px 12px; align-items: center; }
+.weight-row label { margin: 0; }
+.weight-row input[type="number"] { width: 100%; }
+.weight-row input[type="range"] { grid-column: 1/-1; width: 100%; }
+.weight-summary { margin: 8px 0 0; }

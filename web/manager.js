@@ -620,10 +620,105 @@ function initializePromptTabs() {
     observer.observe(getInput("prompt-fields"));
 }
 
+const WEIGHT_IDS = ["url_prompt_weight_enabled", "url_prompt_weight", "url_character_weight"];
+const WEIGHT_NUMBER_IDS = WEIGHT_IDS.slice(1);
+
+/** 가중치 설정의 입력값과 카드 상태 동기화. */
+function syncWeightCard(prefix, expand = null) {
+    const toggle = getInput(prefix + WEIGHT_IDS[0]);
+    const enabled = toggle.value === "true";
+    const collapse = getInput(prefix + "weight-collapse");
+    const expanded = enabled && (expand ?? collapse.getAttribute("aria-expanded") === "true");
+    toggle.textContent = enabled ? "ON" : "OFF";
+    toggle.setAttribute("aria-checked", String(enabled));
+    collapse.hidden = !enabled;
+    collapse.disabled = toggle.disabled;
+    collapse.setAttribute("aria-expanded", String(expanded));
+    getInput(prefix + "weight-card").classList.toggle("weight-off", !enabled);
+    getInput(prefix + "weight-fields").hidden = !expanded;
+    const summary = getInput(prefix + "weight-summary");
+    summary.hidden = !enabled || expanded;
+    summary.textContent = "공통 " + getInput(prefix + WEIGHT_IDS[1]).value + " · 캐릭터 " + getInput(prefix + WEIGHT_IDS[2]).value;
+    for (const id of WEIGHT_NUMBER_IDS) {
+        const number = getInput(prefix + id);
+        const range = getInput(prefix + id + "-range");
+        number.disabled = !enabled || toggle.disabled;
+        range.disabled = number.disabled;
+        if (number.value !== "" && number.validity.valid) range.value = number.value;
+    }
+}
+
+/** 저장된 가중치 또는 이전 설정의 기본값 반영. */
+function loadWeightFields(prefix, values) {
+    getInput(prefix + WEIGHT_IDS[0]).value = String(values?.url_prompt_weight_enabled ?? false);
+    for (const id of WEIGHT_NUMBER_IDS) {
+        const field = getInput(prefix + id);
+        field.value = Number(values?.[id] ?? 1).toFixed(1);
+        field.removeAttribute("aria-invalid");
+    }
+    syncWeightCard(prefix, getInput(prefix + WEIGHT_IDS[0]).value === "true");
+}
+
+/** 가중치 설정의 서버 전송용 값 구성. */
+function collectWeights(prefix) {
+    const values = {
+        url_prompt_weight_enabled: getInput(prefix + WEIGHT_IDS[0]).value === "true",
+        url_prompt_weight: Number(getInput(prefix + WEIGHT_IDS[1]).value),
+        url_character_weight: Number(getInput(prefix + WEIGHT_IDS[2]).value)
+    };
+    return values;
+}
+
+/** 슬라이더, 직접 입력, 토글 및 도움말 조작 연결. */
+function initializeWeightCard(prefix) {
+    const toggle = getInput(prefix + WEIGHT_IDS[0]);
+    const notify = () => { if (!prefix) syncDirtyState(); };
+    toggle.addEventListener("click", () => {
+        const enabled = toggle.value !== "true";
+        // 비활성화 시 편집 중인 잘못된 수치의 마지막 유효값 복원.
+        if (!enabled) {
+            for (const id of WEIGHT_NUMBER_IDS) {
+                const number = getInput(prefix + id);
+                if (!number.validity.valid || number.value === "") {
+                    number.value = Number(getInput(prefix + id + "-range").value).toFixed(1);
+                }
+            }
+        }
+        toggle.value = String(enabled);
+        syncWeightCard(prefix, enabled);
+        notify();
+    });
+    const collapse = getInput(prefix + "weight-collapse");
+    collapse.addEventListener("click", () => syncWeightCard(prefix, collapse.getAttribute("aria-expanded") !== "true"));
+    for (const id of WEIGHT_NUMBER_IDS) {
+        const number = getInput(prefix + id);
+        const range = getInput(prefix + id + "-range");
+        number.addEventListener("input", () => {
+            syncWeightCard(prefix);
+            notify();
+        });
+        number.addEventListener("change", () => {
+            if (number.value !== "" && number.validity.valid) number.value = number.valueAsNumber.toFixed(1);
+            syncWeightCard(prefix);
+            notify();
+        });
+        range.addEventListener("input", () => {
+            number.value = Number(range.value).toFixed(1);
+            number.removeAttribute("aria-invalid");
+            syncWeightCard(prefix);
+            notify();
+        });
+    }
+    const info = getInput(prefix + "weight-card").querySelector(".weight-info");
+    info.addEventListener("click", () => info.setAttribute("aria-expanded", String(info.getAttribute("aria-expanded") !== "true")));
+    info.addEventListener("blur", () => info.setAttribute("aria-expanded", "false"));
+    syncWeightCard(prefix);
+}
+
 const SETTING_IDS = [
     "model", "width", "height", "steps", "prompt_guidance", "sampler",
     "prompt_guidance_rescale", "noise_schedule", "base_prompt",
-    "negative_prompt", "max_cache_size", "webp_quality"
+    "negative_prompt", "max_cache_size", "webp_quality", ...WEIGHT_IDS
 ];
 let savedFields = null;
 let savedCacheLimit = null;
@@ -670,6 +765,7 @@ function revertSettings() {
         getInput(id).value = savedFields[id];
         getInput(id).removeAttribute("aria-invalid");
     }
+    syncWeightCard("", getInput(WEIGHT_IDS[0]).value === "true");
     lastEditedDimension = savedDimension;
     resizeVisiblePrompt();
     getInput("save-status").textContent = "";
@@ -691,6 +787,7 @@ function setSettingsBusy(busy) {
     getInput("preset-delete").disabled = busy || !presetsReady || presetCount <= 1;
     for (const id of SETTING_IDS) getInput(id).disabled = busy || !settingsReady;
     getInput("swap-resolution").disabled = busy || !settingsReady;
+    syncWeightCard("");
     syncDirtyState();
     syncTestControls();
 }
@@ -848,6 +945,7 @@ async function loadConfig() {
         // 프롬프트 및 캐시 옵션 반영.
         getInput("base_prompt").value = config.prompt.base_prompt;
         getInput("negative_prompt").value = config.prompt.negative_prompt;
+        loadWeightFields("", config.prompt);
         resizeVisiblePrompt();
         getInput("max_cache_size").value = config.cache.max_cache_size / (1024 * 1024);
         getInput("webp_quality").value = config.cache.webp_quality;
@@ -907,7 +1005,8 @@ function collectConfig() {
         },
         prompt: {
             base_prompt: getInput("base_prompt").value,
-            negative_prompt: getInput("negative_prompt").value
+            negative_prompt: getInput("negative_prompt").value,
+            ...collectWeights("")
         },
         cache: {
             max_cache_size: Math.round(Number(getInput("max_cache_size").value) * 1024 * 1024),
@@ -930,7 +1029,8 @@ function validateSettings() {
         const valid = input.value.trim() !== "" && Number.isFinite(value) &&
             (!integer || Number.isSafeInteger(value)) &&
             (id !== "max_cache_size" || (value > 0 && Number.isSafeInteger(Math.round(value * 1024 * 1024)))) &&
-            (id !== "webp_quality" || (value >= 1 && value <= 100));
+            (id !== "webp_quality" || (value >= 1 && value <= 100)) &&
+            (!WEIGHT_NUMBER_IDS.includes(id) || input.validity.valid);
         input.setAttribute("aria-invalid", String(!valid));
         if (!valid && invalid === null) invalid = input;
     }
@@ -950,6 +1050,7 @@ async function saveConfig() {
             collapsedSettings.delete("generation");
             syncSettingsCollapse();
         }
+        if (WEIGHT_NUMBER_IDS.includes(invalid.id)) syncWeightCard("", true);
         invalid.focus();
         showTemporaryStatus(getInput("save-status"), "잘못된 숫자 입력값을 확인하세요.", 7000);
         return;
@@ -2617,6 +2718,7 @@ function setTestField(id, value) {
 function loadSavedTestSettings() {
     if (!savedFields) return;
     for (const id of [...TEST_GENERATION_IDS, ...TEST_PROMPT_IDS]) setTestField(id, savedFields[id]);
+    loadWeightFields("test-", {url_prompt_weight_enabled: savedFields[WEIGHT_IDS[0]] === "true", url_prompt_weight: savedFields[WEIGHT_IDS[1]], url_character_weight: savedFields[WEIGHT_IDS[2]]});
     testDimension = savedDimension;
     testInitialized = true;
     syncTestSettingsSummary();
@@ -2654,6 +2756,7 @@ async function loadTestPreset() {
         if (!valid) throw new Error("잘못된 프리셋 설정");
         for (const id of TEST_GENERATION_IDS) setTestField(id, preset.generation[id]);
         for (const id of TEST_PROMPT_IDS) setTestField(id, preset.prompt[id]);
+        loadWeightFields("test-", preset.prompt);
         testDimension = "height";
         testInitialized = true;
         syncTestSettingsSummary();
@@ -2678,7 +2781,7 @@ async function exportTestPreset() {
         setStatus(getInput("test-generation-status"), "잘못된 숫자 입력값을 확인하세요.", "error");
         return;
     }
-    const ids = [...TEST_GENERATION_IDS, ...TEST_PROMPT_IDS];
+    const ids = [...TEST_GENERATION_IDS, ...TEST_PROMPT_IDS, ...WEIGHT_IDS];
     const target = activePreset;
     const dirty = ids.some(id => getInput(id).value !== savedFields[id]);
     testPresetBusy = true;
@@ -2700,6 +2803,7 @@ async function exportTestPreset() {
             field.value = value;
             field.removeAttribute("aria-invalid");
         }
+        loadWeightFields("", data.prompt_settings);
         lastEditedDimension = testDimension;
         selectTab("settings");
         resizeVisiblePrompt();
@@ -2725,9 +2829,18 @@ function collectTestInput(token) {
         if (!valid && invalid === null) invalid = field;
         generation[id] = value;
     }
+    for (const id of WEIGHT_NUMBER_IDS) {
+        const field = getInput("test-" + id);
+        const valid = field.value !== "" && field.validity.valid;
+        field.setAttribute("aria-invalid", String(!valid));
+        if (!valid && invalid === null) {
+            syncWeightCard("test-", true);
+            invalid = field;
+        }
+    }
     const data = {
         token, generation,
-        prompt_settings: Object.fromEntries(TEST_PROMPT_IDS.map(id => [id, getInput("test-" + id).value])),
+        prompt_settings: {...Object.fromEntries(TEST_PROMPT_IDS.map(id => [id, getInput("test-" + id).value])), ...collectWeights("test-")},
         ...Object.fromEntries(TEST_SCENE_IDS.map(id => [id, getInput("test-" + id).value]))
     };
     const result = {data, invalid};
@@ -3002,6 +3115,7 @@ async function restoreTestImage(image) {
             !TEST_SCENE_IDS.every(id => typeof metadata[id] === "string")) throw new Error("생성 당시 설정 없음");
         for (const id of TEST_GENERATION_IDS) setTestField(id, metadata.generation[id]);
         for (const id of TEST_PROMPT_IDS) setTestField(id, metadata.prompt_settings[id]);
+        loadWeightFields("test-", metadata.prompt_settings);
         for (const id of TEST_SCENE_IDS) setTestField(id, metadata[id]);
         getInput("test-characters").open = TEST_SCENE_IDS.slice(1).some(id => metadata[id] !== "");
         testDimension = "height";
@@ -3205,6 +3319,8 @@ for (const id of ["image-dialog-favorite", "test-image-favorite"]) {
 }
 initializeActionDialog();
 initializeDialogDismissal();
+initializeWeightCard("");
+initializeWeightCard("test-");
 initializeTestGeneration();
 initializeTabs();
 initializeDashboard();

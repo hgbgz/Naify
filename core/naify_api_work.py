@@ -78,6 +78,18 @@ def normalize_prompt(prompt: str) -> str:
     return ", ".join(tags)
 
 
+def apply_prompt_weight(prompt: str, weight: float, enabled: bool) -> str:
+    """정규화된 URL 프롬프트의 선택적 가중치 적용."""
+    weighted_prompt: str = prompt
+    if enabled and prompt and "::" not in prompt:
+        if weight == 0.0:
+            weighted_prompt = ""
+        elif weight != 1.0:
+            weighted_prompt = f"{weight:.1f}::{prompt}::"
+
+    return weighted_prompt
+
+
 def build_payload(
     config: NaifyConfig, prompt: str, char1: str, char2: str, char3: str
 ) -> dict[str, Any]:
@@ -96,10 +108,14 @@ def build_payload(
     """
     base_prompt = normalize_prompt(config.prompt.base_prompt)
     negative_prompt = normalize_prompt(config.prompt.negative_prompt)
-    prompt = normalize_prompt(prompt)
+    enabled = config.prompt.url_prompt_weight_enabled
+    prompt = apply_prompt_weight(normalize_prompt(prompt), config.prompt.url_prompt_weight, enabled)
     base_caption = ", ".join(value for value in (base_prompt, prompt) if value)
 
-    characters = (normalize_prompt(character) for character in (char1, char2, char3))
+    characters = (
+        apply_prompt_weight(normalize_prompt(character), config.prompt.url_character_weight, enabled)
+        for character in (char1, char2, char3)
+    )
     char_captions = [
         {"char_caption": character, "centers": [{"x": 0.5, "y": 0.5}]}
         for character in characters
