@@ -1805,7 +1805,11 @@ function initializeThumbnailObservers() {
                 const image = index.get(test ? slot.dataset.testImageId : slot.dataset.imageId);
                 if (!image) continue;
                 const item = test ? createTestImageCard(image) : createCacheImageElement(image);
-                slot.replaceWith(item);
+                // 스크롤 및 관찰 중인 슬롯 자체는 유지하고 내부 콘텐츠만 채움.
+                slot.className = item.className;
+                slot.removeAttribute("aria-label");
+                slot.replaceChildren(...item.childNodes);
+                if (!test) syncCacheItem(slot);
             }
             if (test) syncTestControls();
         }, {root: test ? getInput("dashboard-content") : getInput("cache-gallery-scroll"), rootMargin: "160px 0px"});
