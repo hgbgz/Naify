@@ -65,6 +65,13 @@ export class SettingsManager {
     }
 
     bind() {
+        document.addEventListener("keydown", event => {
+            if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "s") return;
+            event.preventDefault();
+            if (document.querySelector("dialog[open]")) return;
+            const save = getInput("save-button");
+            if (!save.closest(".save-actions").hidden && !save.disabled) this.save();
+        });
         getInput("swap-resolution").addEventListener("click", () => this.#swapResolution());
         initializeResolutionControls("", dimension => { this.#lastEditedDimension = dimension; }, () => this.syncDirty());
         for (const id of SETTING_IDS) getInput(id).addEventListener("input", () => {

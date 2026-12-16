@@ -120,13 +120,6 @@ initializeWeightCard("test-");
 test.bind();
 dashboard.bind();
 settings.bind();
-document.addEventListener("keydown", event => {
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
-        event.preventDefault();
-        if (document.querySelector("dialog[open]")) return;
-        if (!getInput("save-button").closest(".save-actions").hidden && !getInput("save-button").disabled) settings.save();
-    }
-});
 cache.bind();
 logs.bind();
 

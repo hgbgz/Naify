@@ -1,6 +1,7 @@
 import { getInput } from "../core/utils.js";
 import { getResponseError } from "../core/api.js";
-import { createCacheActionIcon } from "./icons.js";
+import { createCacheActionIcon } from "../components/icons.js";
+import { createButton } from "../components/controls.js";
 
 export function updateFavoriteFilter(prefix, images, only) {
     const all = getInput(prefix + "-filter-all");
@@ -30,10 +31,7 @@ export class Favorites {
         button.disabled = !image || !this.#options.canUse() || this.has(image?.id) || this.#options.busy(image?.id);
     }
     create(image) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "cache-favorite-button";
-        button.appendChild(createCacheActionIcon("favorite"));
+        const button = createButton({className: "cache-favorite-button", icon: "favorite"});
         this.sync(button, image);
         button.addEventListener("click", () => {
             const current = this.#options.getImage(image.id);

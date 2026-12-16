@@ -30,7 +30,7 @@ python main.py
 - `core/naify_cache.py`, `naify_image_optimizer.py`, `naify_regeneration.py`: 캐시, 압축 및 재생성 정보
 - `core/naify_paths.py`: 데이터 및 리소스 경로
 - `core/naify_updater.py`: Windows 개발 빌드 확인 및 검증 교체
-- `web/`: HTML, CSS, JavaScript 기반 Manager
+- `web/`: HTML Template, 역할별 CSS, JavaScript ES Modules 기반 Manager. [ARCHITECTURE.md](ARCHITECTURE.md) 참조.
 
 ## 테스트
 
@@ -67,6 +67,7 @@ python -m PyInstaller --onefile --windowed --add-data "web;web" --name Naify mai
 - main: 커밋 제목이 정확히 Release vX.Y.Z 형식일 때만 정식 Naify.exe 및 정식 릴리스 게시. 일반 main push는 정식 릴리스를 게시하지 않으며 현재 워크플로상 개발 릴리스 게시 대상도 아니다.
 - feature/favorite-filter: CI 빌드 대상, 릴리스 게시 대상 아님.
 - 전체 단위 회귀 테스트, 데스크톱·모바일 Chromium 스모크 테스트 및 본체 EXE 빌드 수행. EXE 업데이트 통합 테스트는 정식 빌드에서 항상 실행하고, 개발 push에서는 변경 파일이 web/ 또는 README.md에만 해당하면 생략 가능.
+- CI는 Manager CSS/ES 모듈 참조에 내용 기반 리비전을 적용하고 6개 해상도·4개 탭의 렌더링 결과를 별도 산출물로 보관한다. `refactor:` 커밋은 검증 및 빌드만 수행하고 개발 릴리스 게시를 생략한다.
 - CI는 pip 캐시를 사용하고 튜토리얼 이미지 자산을 최대 960픽셀, WebP Q85로 준비한다. Actions 빌드 산출물은 30일 보관.
 - 배포 메타데이터에 빌드 번호, 커밋, 크기, SHA-256 포함. 정식 릴리스 덮어쓰기 금지.
 - 배포 전 Windows에서 직접 실행, 이미지 생성, 안전 종료를 확인한다. 정식 배포는 사용자 승인 후에만 진행한다.

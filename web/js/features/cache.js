@@ -5,7 +5,7 @@ import { askAction } from "../components/dialog.js";
 import { setStatus, syncCacheMeter } from "../components/feedback.js";
 import { createCacheActionIcon } from "../components/icons.js";
 import { Gallery, loadThumbnail } from "../components/gallery.js";
-import { Favorites, updateFavoriteFilter } from "../components/favorites.js";
+import { Favorites, updateFavoriteFilter } from "./favorites.js";
 
 /** 일반 캐시 데이터, 상세, 재생성 및 활성 생성 프리뷰의 소유자. */
 export function createCacheManager(hooks) {
@@ -265,11 +265,8 @@ export function createCacheManager(hooks) {
         const thumbnail = document.createElement("div");
         thumbnail.className = "cache-thumbnail";
         const preview = document.createElement("img");
-        const openImage = document.createElement("button");
-        openImage.type = "button";
-        openImage.className = "cache-image-link";
-        openImage.title = "이미지 상세 보기";
-        openImage.setAttribute("aria-label", `이미지 ${image.id.slice(0, 8)} 상세 보기`);
+        const openImage = createButton({className: "cache-image-link", title: "이미지 상세 보기",
+            label: `이미지 ${image.id.slice(0, 8)} 상세 보기`});
         openImage.addEventListener("click", () => {
             const current = cacheImageIndex.get(image.id);
             if (current) showImageDialog(current);

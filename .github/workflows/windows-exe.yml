@@ -42,6 +42,8 @@ jobs:
           "channel=$channel" >> $env:GITHUB_OUTPUT
           "version=$version" >> $env:GITHUB_OUTPUT
           @{ channel = $channel; version = $version; commit = $env:GITHUB_SHA; number = [int]$env:GITHUB_RUN_NUMBER } | ConvertTo-Json -Compress | Set-Content build-info.json -Encoding utf8
+      - name: Stamp Manager assets
+        run: python scripts/stamp_manager_assets.py
       - name: Prepare tutorial assets
         run: python scripts/prepare_tutorial_assets.py
       - name: Install browser smoke test dependencies

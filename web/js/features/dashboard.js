@@ -7,12 +7,14 @@ export function createDashboard(hooks) {
     const TAB_NAMES = ["settings", "cache", "logs", "test"];
     const dashboardTabs = new TabGroup(TAB_NAMES, "tab-", "panel-");
     let currentTab = "settings";
+    let dashboardCollapsed = false;
     const DASHBOARD_COLLAPSED_KEY = "naify-dashboard-collapsed";
     
     /** 상단 대시보드 표시 및 접기 버튼의 접근성 상태 반영. */
     function setDashboardCollapsed(collapsed) {
         const overview = getInput("dashboard-overview");
         const button = getInput("dashboard-toggle");
+        dashboardCollapsed = collapsed;
         overview.hidden = collapsed;
         button.setAttribute("aria-expanded", String(!collapsed));
         const label = collapsed ? "대시보드 펼치기" : "대시보드 접기";
@@ -31,10 +33,9 @@ export function createDashboard(hooks) {
         }
         setDashboardCollapsed(collapsed);
         getInput("dashboard-toggle").addEventListener("click", () => {
-            collapsed = !collapsed;
-            setDashboardCollapsed(collapsed);
+            setDashboardCollapsed(!dashboardCollapsed);
             try {
-                localStorage.setItem(DASHBOARD_COLLAPSED_KEY, String(collapsed));
+                localStorage.setItem(DASHBOARD_COLLAPSED_KEY, String(dashboardCollapsed));
             } catch (error) {
                 // 저장소 제한 환경의 현재 화면 설정 유지.
             }

@@ -93,6 +93,7 @@
 }
 
 @media (max-width:340px) {
+    .dashboard-tabs button { font-size: 11px; padding-inline: 2px; word-break: keep-all; }
     .preset-actions button { font-size: 11px; gap: 3px; }
     .prompt-tabs button { font-size: 12px; }
     .server-log-actions { gap: 4px; }
