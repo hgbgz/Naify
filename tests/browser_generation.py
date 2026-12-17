@@ -270,7 +270,12 @@ def verify_detail_deletion_navigation(page: Page) -> None:
          "test-image-status", "test-cache-refresh", "data-test-image-id"),
     ):
         origin = page.url.rstrip("/")
-        response = page.request.get(origin + "/" + prefix + "/status").json()
+        # 실제 Manager와 동일한 테스트 캐시 조회 헤더 및 HTTP 계약 확인.
+        headers = {"X-Naify-Action": "read-test-cache"} if tab == "test" else {}
+        status_response = page.request.get(origin + "/" + prefix + "/status", headers=headers)
+        assert status_response.ok, f"{prefix} status: HTTP {status_response.status} {status_response.text()}"
+        response = status_response.json()
+        assert isinstance(response.get("images"), list), f"{prefix} status: missing image list"
         images = [dict(image, favorite=False) for image in response["images"] if not image.get("favorite")][:3]
         assert len(images) == 3
         # 정렬 순서 고정, 실제 이미지 파일에는 변경 없음.
