@@ -1,4 +1,5 @@
 import { getInput } from "../core/utils.js";
+import { decodeImageBlob } from "../components/image-resource.js";
 import { createCacheActionIcon } from "../components/icons.js";
 import { createThumbnailActions } from "../components/thumbnail.js";
 
@@ -75,10 +76,7 @@ export function createLivePreview(hooks) {
             }
             const blob = await response.blob();
             if (requestId !== livePreviewRequest || token !== liveToken || !liveCard) return;
-            url = URL.createObjectURL(blob);
-            const loader = new Image();
-            loader.src = url;
-            await loader.decode();
+            url = await decodeImageBlob(blob);
             if (requestId !== livePreviewRequest || token !== liveToken || !liveCard) return;
             const image = liveCard.querySelector("img");
             image.src = url;

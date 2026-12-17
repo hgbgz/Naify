@@ -40,10 +40,10 @@ export class Favorites {
         return button;
     }
     async toggle(image) {
-        if (this.has(image.id) || !this.#options.canUse()) return;
+        if (this.has(image.id) || !this.#options.canUse() || this.#options.busy(image.id)) return;
         this.#pending.add(image.id);
         this.#options.sync();
-        const status = this.#options.status();
+
         try {
             const response = await fetch(this.#options.prefix + "/image/" + encodeURIComponent(image.id) + "/favorite", {
                 method: "PUT", headers: {"Content-Type": "application/json", "X-Naify-Action": "set-favorite"},
@@ -57,7 +57,7 @@ export class Favorites {
             this.#options.changed(image.id, result.favorite);
             await this.#options.refresh();
         } catch (error) {
-            this.#options.showStatus(status, "즐겨찾기 변경 실패: " + error.message);
+            this.#options.showStatus(this.#options.status(image.id), "즐겨찾기 변경 실패: " + error.message);
         } finally {
             this.#pending.delete(image.id);
             this.#options.sync();

@@ -2,7 +2,7 @@ import { createButton } from "../components/controls.js";
 import { getInput } from "../core/utils.js";
 import { getResponseError } from "../core/api.js";
 import { askAction } from "../components/dialog.js";
-import { setStatus, syncCacheMeter } from "../components/feedback.js";
+import { setStatus, syncCacheMeter, formatCacheUsage } from "../components/feedback.js";
 import { Gallery } from "../components/gallery.js";
 import { populateThumbnail } from "../components/thumbnail.js";
 import { ImageViewer } from "../components/image-viewer.js";
@@ -39,6 +39,9 @@ export function createTestManager(hooks) {
     }
     let testCacheBusy = false;
     let testSelectedImage = null;
+    let testDetailVersion = 0;
+    let testCacheSize = null;
+    let testCacheLimit = null;
     let viewer;
     const testCompactQuery = window.matchMedia("(max-width: 900px)");
     let testSettingsExpanded = !testCompactQuery.matches;
@@ -115,9 +118,10 @@ export function createTestManager(hooks) {
         }
         const resultAvailable = testResult.imageId !== null && testCacheImageIndex.has(testResult.imageId);
         getInput("test-result-open").disabled = !resultAvailable;
-        favorites.sync(getInput("test-image-favorite"), testSelectedImage);
-        getInput("test-image-restore").disabled = !connected || testCacheBusy || testSelectedImage === null;
-        getInput("test-image-delete").disabled = !connected || testCacheBusy || testSelectedImage === null ||
+        const selectedExists = testSelectedImage !== null && testCacheImageIndex.has(testSelectedImage.id);
+        favorites.sync(getInput("test-image-favorite"), selectedExists ? testSelectedImage : null);
+        getInput("test-image-restore").disabled = !connected || testCacheBusy || !selectedExists;
+        getInput("test-image-delete").disabled = !connected || testCacheBusy || !selectedExists ||
             testSelectedImage?.favorite === true || favorites.has(testSelectedImage?.id);
     }
     
@@ -260,14 +264,17 @@ export function createTestManager(hooks) {
             const response = await fetch("/generation/preview/" + revision, {
                 cache: "no-store", headers: {"X-Naify-Action": "read-preview"}
             });
-            if (!response.ok) return;
+            if (!response.ok) throw new Error("프리뷰 조회 실패");
             const blob = await response.blob();
-            const request = testRequests.get(token);
-            if (testResult.imageId === null && request?.sequence === testDisplayedSequence &&
+            const isCurrent = () => testResult.imageId === null &&
+                testRequests.get(token)?.sequence === testDisplayedSequence &&
                 testPreviewRevision === revision && hooks.connected() &&
-                hooks.queue().active?.test_token === token) testResult.set(blob);
+                hooks.queue().active?.test_token === token;
+            if (isCurrent()) await testResult.set(blob, null, isCurrent);
         } catch (error) {
-            // 중간 프리뷰 오류와 최종 생성 결과의 분리.
+            // 최신 프리뷰만 재조회 가능 상태로 전환, 정상 표시 이미지 유지.
+            if (testRequests.get(token)?.sequence === testDisplayedSequence &&
+                testPreviewRevision === revision) testPreviewRevision = 0;
         }
     }
     
@@ -339,11 +346,11 @@ export function createTestManager(hooks) {
                 testDisplayedSequence = sequence;
                 testPreviewRevision = 0;
                 testResult.setResolution(request.width, request.height);
-                testResult.set(blob, imageId);
+                await testResult.set(blob, imageId, () => sequence === testDisplayedSequence);
             }
         } catch (error) {
-            setStatus(status, "테스트 생성 실패: " + error.message, "error");
             if (sequence === testDisplayedSequence) {
+                setStatus(status, "테스트 생성 실패: " + error.message, "error");
                 testResult.clearResolution();
                 testResult.set(null);
                 syncTestSettingsSummary();
@@ -364,6 +371,7 @@ export function createTestManager(hooks) {
     
     /** 테스트 이미지 상세 모달 및 선택 상태 반영. */
     function showTestImage(image, direction = 0) {
+        testDetailVersion += 1;
         testSelectedImage = image;
         viewer.setImage(getTestImageUrl(image), direction);
         viewer.sync();
@@ -413,9 +421,36 @@ export function createTestManager(hooks) {
         syncTestControls();
     }
     
-    /** 테스트 캐시 목록과 독립적인 사용량 조회. */
+    /** 테스트 캐시 용량 및 알 수 없는 상태의 공통 표시. */
+    function updateTestCacheMeter() {
+        const {ratio, label} = formatCacheUsage(testCacheSize, testCacheLimit);
+        syncCacheMeter(getInput("test-cache-meter"), "test-cache-meter-fill", ratio);
+        getInput("test-cache-usage").textContent = label;
+    }
+
+    /** 선택 이미지의 외부 삭제 및 파일 변경 동기화. */
+    function syncTestDetail() {
+        if (!testSelectedImage) return;
+        const current = testCacheImageIndex.get(testSelectedImage.id);
+        if (!current) {
+            setStatus(getInput("test-image-status"), "캐시에 이미지가 없습니다.", "warning");
+        } else {
+            if (current.modified_at !== testSelectedImage.modified_at) viewer.setImage(getTestImageUrl(current));
+            testSelectedImage = current;
+        }
+    }
+
+    /** 작업 대상과 현재 상세창이 일치할 때만 상세 상태 표시. */
+    function detailStatus(image, version) {
+        const same = image && getInput("test-image-dialog").open &&
+            testSelectedImage?.id === image.id && testDetailVersion === version;
+        const status = getInput(same ? "test-image-status" : "test-cache-action-status");
+        return status;
+    }
+
+    /** 테스트 캐시 목록 및 사용량 조회 결과 반환. */
     async function loadTestCache() {
-        if (!hooks.active()) return;
+        if (!hooks.active()) return null;
         const version = ++testCacheVersion;
         const status = getInput("test-cache-status");
         try {
@@ -424,22 +459,26 @@ export function createTestManager(hooks) {
             });
             if (!response.ok) throw new Error(await getResponseError(response));
             const data = await response.json();
-            if (version !== testCacheVersion || !hooks.active()) return;
+            if (version !== testCacheVersion || !hooks.active()) return null;
             if (!Array.isArray(data.images) || !Number.isFinite(data.cache_size) || data.cache_size < 0 ||
                 !Number.isFinite(data.max_cache_size) || data.max_cache_size <= 0 ||
                 !data.images.every(image => /^[0-9a-f]{64}$/.test(image.id) && Number.isFinite(image.modified_at))) {
                 throw new Error("잘못된 이미지 목록");
             }
             setTestCacheImages(data.images);
-            if (testSelectedImage !== null) testSelectedImage = testCacheImageIndex.get(testSelectedImage.id) ?? null;
-            const ratio = data.cache_size / data.max_cache_size * 100;
-            const meter = getInput("test-cache-meter");
-            syncCacheMeter(meter, "test-cache-meter-fill", ratio);
-            getInput("test-cache-usage").textContent = (data.cache_size / 1048576).toFixed(2) + " MB / " + (data.max_cache_size / 1048576) + " MB";
+            syncTestDetail();
+            testCacheSize = data.cache_size;
+            testCacheLimit = data.max_cache_size;
+            updateTestCacheMeter();
             setStatus(status, "테스트 이미지 " + data.images.length + "개");
             renderTestCache();
+            return true;
         } catch (error) {
-            if (version === testCacheVersion && hooks.active()) setStatus(status, "테스트 이미지 목록 조회 실패", "error");
+            if (version !== testCacheVersion || !hooks.active()) return null;
+            testCacheSize = null;
+            updateTestCacheMeter();
+            setStatus(status, "테스트 이미지 목록 조회 실패", "error");
+            return false;
         }
     }
     
@@ -449,7 +488,7 @@ export function createTestManager(hooks) {
         testCacheBusy = true;
         syncTestControls();
         const dialog = getInput("test-image-dialog");
-        const status = dialog.open ? getInput("test-image-status") : getInput("test-cache-action-status");
+        const version = testDetailVersion;
         try {
             const response = await fetch("/test-cache/image/" + image.id + "/metadata", {
                 cache: "no-store", headers: {"X-Naify-Action": "read-metadata"}
@@ -470,12 +509,11 @@ export function createTestManager(hooks) {
             testInitialized = true;
             syncTestSettingsSummary();
             updateTestUrlExample();
-            if (dialog.open) dialog.close();
-            hooks.selectTab("test");
-            getInput("dashboard-content").scrollTop = 0;
+            if (dialog.open && testSelectedImage?.id === image.id && testDetailVersion === version) dialog.close();
+            if (hooks.active() && !dialog.open) getInput("dashboard-content").scrollTop = 0;
             showTemporaryStatus(getInput("test-generation-status"), "이미지 설정 불러오기 완료!");
         } catch (error) {
-            showTemporaryStatus(status, "설정 불러오기 실패: " + error.message);
+            showTemporaryStatus(detailStatus(image, version), "설정 불러오기 실패: " + error.message);
         } finally {
             testCacheBusy = false;
             syncTestControls();
@@ -492,17 +530,27 @@ export function createTestManager(hooks) {
         testCacheBusy = true;
         syncTestControls();
         const dialog = getInput("test-image-dialog");
-        const status = dialog.open ? getInput("test-image-status") : getInput("test-cache-action-status");
+        const version = testDetailVersion;
         try {
             const response = await fetch(image === null ? "/test-cache?include_favorites=" + String(confirmed === "include-favorites") : "/test-cache/image/" + image.id, {
                 method: "DELETE", headers: {"X-Naify-Action": image === null ? "clear-test-cache" : "delete-test-image"}
             });
             if (!response.ok) throw new Error(await getResponseError(response));
-            if (dialog.open) dialog.close();
-            showTemporaryStatus(getInput("test-cache-action-status"), "테스트 이미지 삭제 완료");
-            await loadTestCache();
+            // 이전 목록 응답 무효화 및 확인된 삭제의 즉시 반영.
+            testCacheVersion += 1;
+            setTestCacheImages(testCacheImages.filter(entry => image !== null ? entry.id !== image.id :
+                confirmed !== "include-favorites" && entry.favorite === true));
+            if (dialog.open && (image === null ? !testCacheImageIndex.has(testSelectedImage?.id) :
+                testSelectedImage?.id === image.id)) dialog.close();
+            testCacheSize = null;
+            updateTestCacheMeter();
+            if (hooks.active()) renderTestCache();
+            const refreshed = await loadTestCache();
+            showTemporaryStatus(getInput("test-cache-action-status"), "테스트 이미지 삭제 완료" +
+                (refreshed === false ? " · 목록 갱신 실패" : ""));
         } catch (error) {
-            showTemporaryStatus(status, "테스트 이미지 삭제 실패: " + error.message);
+            await loadTestCache();
+            showTemporaryStatus(detailStatus(image, version), "테스트 이미지 삭제 결과 확인 실패: " + error.message);
         } finally {
             testCacheBusy = false;
             syncTestControls();
@@ -560,7 +608,13 @@ export function createTestManager(hooks) {
         testResult.bind();
         getInput("test-result-open").addEventListener("click", () => {
             const image = testCacheImageIndex.get(testResult.imageId);
-            if (image) showTestImage(image);
+            if (image) {
+                if (testFavoritesOnly && !image.favorite) {
+                    testFavoritesOnly = false;
+                    renderTestCache();
+                }
+                showTestImage(image);
+            }
         });
         getInput("test-image-favorite").addEventListener("click", () => {
             if (testSelectedImage) favorites.toggle(testSelectedImage);
@@ -576,6 +630,7 @@ export function createTestManager(hooks) {
             if (testSelectedImage) deleteTestImage(testSelectedImage);
         });
         dialog.addEventListener("close", () => {
+            testDetailVersion += 1;
             testSelectedImage = null;
             viewer.sync();
             syncTestControls();
@@ -591,7 +646,7 @@ export function createTestManager(hooks) {
         busy: () => testCacheBusy,
         getImage: id => testCacheImageIndex.get(id),
         sync: syncTestControls,
-        status: () => getInput(getInput("test-image-dialog").open ? "test-image-status" : "test-cache-action-status"),
+        status: id => getInput(getInput("test-image-dialog").open && testSelectedImage?.id === id ? "test-image-status" : "test-cache-action-status"),
         showStatus: showTemporaryStatus,
         changed: (id, favorite) => {
             if (testSelectedImage?.id === id) testSelectedImage.favorite = favorite;

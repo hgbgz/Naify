@@ -8,6 +8,15 @@ export function setStatus(element, message, kind = "neutral") {
     }
 }
 
+/** 일반·테스트 캐시의 동일 단위, 소수점 및 미확인 상태 표현. */
+export function formatCacheUsage(size, limit) {
+    const ratio = size === null || limit === null || limit <= 0 ? null : size / limit * 100;
+    const label = ratio === null ? "저장된 용량 확인 중..." :
+        `${(size / 1048576).toFixed(2)} / ${(limit / 1048576).toFixed(2)} MB · ${ratio.toFixed(1)}%`;
+    const usage = {ratio, label};
+    return usage;
+}
+
 /** 공통 캐시 사용량 바 및 접근성 상태 반영. */
 export function syncCacheMeter(meter, fill, ratio) {
     getInput(fill).style.width = Math.min(100, ratio ?? 0) + "%";

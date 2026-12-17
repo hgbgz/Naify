@@ -2,7 +2,7 @@ import { createButton } from "../components/controls.js";
 import { getInput } from "../core/utils.js";
 import { getResponseError } from "../core/api.js";
 import { askAction } from "../components/dialog.js";
-import { setStatus, syncCacheMeter } from "../components/feedback.js";
+import { setStatus, syncCacheMeter, formatCacheUsage } from "../components/feedback.js";
 import { Gallery } from "../components/gallery.js";
 import { populateThumbnail } from "../components/thumbnail.js";
 import { ImageViewer } from "../components/image-viewer.js";
@@ -141,15 +141,14 @@ export function createCacheManager(hooks) {
         const label = getInput("cache-meter-label");
         const usage = cacheSize === null ? null : cacheSize / (1024 * 1024);
         const limit = settings.savedCacheLimit === null ? null : settings.savedCacheLimit / (1024 * 1024);
-        const ratio = usage === null || limit === null || limit <= 0 ? 0 : usage / limit * 100;
+        const {ratio, label: usageLabel} = formatCacheUsage(cacheSize, settings.savedCacheLimit);
         getInput("overview-cache").textContent = usage === null ? "—" : usage.toFixed(1) + " MB";
         getInput("overview-cache-limit").textContent = limit === null ? "/ — MB" : "/ " + Number(limit.toFixed(2)) + " MB";
         const overviewMeter = getInput("overview-cache-meter");
         for (const [bar, fill] of [[meter, "cache-meter-fill"], [overviewMeter, "overview-cache-fill"]]) {
-            syncCacheMeter(bar, fill, usage === null || limit === null ? null : ratio);
+            syncCacheMeter(bar, fill, ratio);
         }
-        label.textContent = usage === null || limit === null ? "저장된 용량 확인 중..."
-            : `${usage.toFixed(2)} / ${limit.toFixed(2)} MB · ${ratio.toFixed(1)}%`;
+        label.textContent = usageLabel;
     }
     
     // 일반 및 테스트 캐시의 독립적인 갤러리 필터.
@@ -585,7 +584,7 @@ export function createCacheManager(hooks) {
         busy: id => clearingCache || deletingImages.has(id),
         getImage: id => cacheImageIndex.get(id),
         sync: syncRegenerationButtons,
-        status: () => getInput(getInput("image-dialog").open ? "image-dialog-status" : "cache-action-status"),
+        status: id => getInput(getInput("image-dialog").open && selectedCacheImage?.id === id ? "image-dialog-status" : "cache-action-status"),
         showStatus: showTemporaryStatus,
         changed: (id, favorite) => {
             if (selectedCacheImage?.id === id) selectedCacheImage.favorite = favorite;
