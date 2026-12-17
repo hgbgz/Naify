@@ -8,16 +8,14 @@ import { populateThumbnail } from "../components/thumbnail.js";
 import { ImageViewer } from "../components/image-viewer.js";
 import { createTestResult } from "./test-result.js";
 import { Favorites, updateFavoriteFilter } from "./favorites.js";
-import { MIN_RESOLUTION, MAX_RESOLUTION_SUM, RESOLUTION_STEP, normalizeResolutionFields, initializeResolutionControls, syncGenerationSummary } from "../components/fields.js";
+import { MIN_RESOLUTION, MAX_RESOLUTION_SUM, RESOLUTION_STEP, normalizeResolutionFields, initializeResolutionControls, setGenerationExpanded, GENERATION_IDS, validGeneration, setFieldValue, collectGeneration } from "../components/fields.js";
 import { WEIGHT_IDS, WEIGHT_NUMBER_IDS, syncWeightCard, loadWeightFields, collectWeights } from "../components/controls.js";
-import { setFrameExpanded } from "../components/frame.js";
 import { TabGroup } from "../components/tabs.js";
 
 /** 독립 테스트 설정, 생성 요청, 결과 및 테스트 캐시 소유자. */
 export function createTestManager(hooks) {
     const {settings, showStatus: showTemporaryStatus} = hooks;
     // 11. 독립 테스트 생성 및 테스트 이미지 관리.
-    const TEST_GENERATION_IDS = ["model", "width", "height", "steps", "prompt_guidance", "sampler", "prompt_guidance_rescale", "noise_schedule"];
     const TEST_PROMPT_IDS = ["base_prompt", "negative_prompt"];
     const TEST_SCENE_IDS = ["prompt", "char1", "char2", "char3"];
     let testInitialized = false;
@@ -74,8 +72,7 @@ export function createTestManager(hooks) {
             Number(width) + Number(height) <= MAX_RESOLUTION_SUM) {
             testResult.setRatio(Number(width), Number(height));
         }
-        setFrameExpanded(getInput("test-settings-toggle"), testSettingsExpanded);
-        syncGenerationSummary("test-");
+        setGenerationExpanded("test-", testSettingsExpanded);
     }
     
     /** 표시할 대기 또는 생성 요청의 해상도 스냅샷 적용. */
@@ -125,22 +122,12 @@ export function createTestManager(hooks) {
             testSelectedImage?.favorite === true || favorites.has(testSelectedImage?.id);
     }
     
-    /** 저장된 프리셋의 복사본 또는 이미지 메타데이터의 선택값 반영. */
-    function setTestField(id, value) {
-        const field = getInput("test-" + id);
-        const normalized = String(value);
-        if (field.tagName === "SELECT" && !Array.from(field.options).some(option => option.value === normalized)) {
-            field.add(new Option(normalized, normalized));
-        }
-        field.value = normalized;
-        field.removeAttribute("aria-invalid");
-    }
-    
     /** 영구 설정과 독립된 테스트 필드의 초기화 및 명시적 복원. */
     function loadSavedTestSettings() {
-        if (!settings.savedFields) return;
-        for (const id of [...TEST_GENERATION_IDS, ...TEST_PROMPT_IDS]) setTestField(id, settings.savedFields[id]);
-        loadWeightFields("test-", {url_prompt_weight_enabled: settings.savedFields[WEIGHT_IDS[0]] === "true", url_prompt_weight: settings.savedFields[WEIGHT_IDS[1]], url_character_weight: settings.savedFields[WEIGHT_IDS[2]]});
+        const saved = settings.savedFields;
+        if (!saved) return;
+        for (const id of [...GENERATION_IDS, ...TEST_PROMPT_IDS]) setFieldValue("test-", id, saved[id]);
+        loadWeightFields("test-", {url_prompt_weight_enabled: saved[WEIGHT_IDS[0]] === "true", url_prompt_weight: saved[WEIGHT_IDS[1]], url_character_weight: saved[WEIGHT_IDS[2]]});
         testDimension = settings.savedDimension;
         testInitialized = true;
         syncTestSettingsSummary();
@@ -171,13 +158,11 @@ export function createTestManager(hooks) {
             });
             if (!presetResponse.ok) throw new Error(await getResponseError(presetResponse));
             const preset = await presetResponse.json();
-            const valid = TEST_GENERATION_IDS.every(id => typeof preset.generation?.[id] ===
-                (["model", "sampler", "noise_schedule"].includes(id) ? "string" : "number") &&
-                (typeof preset.generation[id] !== "number" || Number.isFinite(preset.generation[id]))) &&
+            const valid = validGeneration(preset.generation) &&
                 TEST_PROMPT_IDS.every(id => typeof preset.prompt?.[id] === "string");
             if (!valid) throw new Error("잘못된 프리셋 설정");
-            for (const id of TEST_GENERATION_IDS) setTestField(id, preset.generation[id]);
-            for (const id of TEST_PROMPT_IDS) setTestField(id, preset.prompt[id]);
+            for (const id of GENERATION_IDS) setFieldValue("test-", id, preset.generation[id]);
+            for (const id of TEST_PROMPT_IDS) setFieldValue("test-", id, preset.prompt[id]);
             loadWeightFields("test-", preset.prompt);
             testDimension = "height";
             testInitialized = true;
@@ -203,7 +188,7 @@ export function createTestManager(hooks) {
             setStatus(getInput("test-generation-status"), "잘못된 숫자 입력값을 확인하세요.", "error");
             return;
         }
-        const ids = [...TEST_GENERATION_IDS, ...TEST_PROMPT_IDS, ...WEIGHT_IDS];
+        const ids = [...GENERATION_IDS, ...TEST_PROMPT_IDS, ...WEIGHT_IDS];
         const target = settings.activePreset;
         const dirty = ids.some(id => getInput(id).value !== settings.savedFields[id]);
         testPresetBusy = true;
@@ -227,18 +212,7 @@ export function createTestManager(hooks) {
     
     /** 입력한 테스트 값의 스냅샷 구성 및 수치 검증. */
     function collectTestInput(token) {
-        const generation = {};
-        let invalid = null;
-        for (const id of TEST_GENERATION_IDS) {
-            const field = getInput("test-" + id);
-            const numeric = field.type === "number";
-            const value = numeric ? field.valueAsNumber : field.value;
-            const valid = !numeric || (Number.isFinite(value) &&
-                (!["width", "height", "steps"].includes(id) || Number.isSafeInteger(value)));
-            field.setAttribute("aria-invalid", String(!valid));
-            if (!valid && invalid === null) invalid = field;
-            generation[id] = value;
-        }
+        let {generation, invalid} = collectGeneration("test-");
         for (const id of WEIGHT_NUMBER_IDS) {
             const field = getInput("test-" + id);
             const valid = field.value !== "" && field.validity.valid;
@@ -497,13 +471,13 @@ export function createTestManager(hooks) {
             const result = await response.json();
             const metadata = result.metadata;
             if (!result.available || !metadata ||
-                !TEST_GENERATION_IDS.every(id => typeof metadata.generation?.[id] === (["model","sampler","noise_schedule"].includes(id) ? "string" : "number")) ||
+                !validGeneration(metadata.generation) ||
                 !TEST_PROMPT_IDS.every(id => typeof metadata.prompt_settings?.[id] === "string") ||
                 !TEST_SCENE_IDS.every(id => typeof metadata[id] === "string")) throw new Error("생성 당시 설정 없음");
-            for (const id of TEST_GENERATION_IDS) setTestField(id, metadata.generation[id]);
-            for (const id of TEST_PROMPT_IDS) setTestField(id, metadata.prompt_settings[id]);
+            for (const id of GENERATION_IDS) setFieldValue("test-", id, metadata.generation[id]);
+            for (const id of TEST_PROMPT_IDS) setFieldValue("test-", id, metadata.prompt_settings[id]);
             loadWeightFields("test-", metadata.prompt_settings);
-            for (const id of TEST_SCENE_IDS) setTestField(id, metadata[id]);
+            for (const id of TEST_SCENE_IDS) setFieldValue("test-", id, metadata[id]);
             getInput("test-characters").open = TEST_SCENE_IDS.slice(1).some(id => metadata[id] !== "");
             testDimension = "height";
             testInitialized = true;
@@ -562,7 +536,7 @@ export function createTestManager(hooks) {
         const tabs = new TabGroup(["base", "nega"], "test-prompt-tab-", "test-prompt-panel-");
         tabs.bind((name, focus) => tabs.select(name, focus));
         initializeResolutionControls("test-", dimension => { testDimension = dimension; }, syncTestSettingsSummary);
-        for (const id of TEST_GENERATION_IDS.filter(id => id !== "width" && id !== "height")) {
+        for (const id of GENERATION_IDS.filter(id => id !== "width" && id !== "height")) {
             getInput("test-" + id).addEventListener("input", () => {
                 getInput("test-" + id).removeAttribute("aria-invalid");
                 syncTestSettingsSummary();
@@ -581,8 +555,6 @@ export function createTestManager(hooks) {
             syncTestSettingsSummary();
         });
         testCompactQuery.addEventListener("change", () => {
-            testSettingsExpanded = !testCompactQuery.matches;
-            syncTestSettingsSummary();
             syncTestResultPlacement();
         });
         for (const id of TEST_SCENE_IDS) getInput("test-" + id).addEventListener("input", updateTestUrlExample);

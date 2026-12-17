@@ -2,12 +2,11 @@ import { getInput } from "../core/utils.js";
 import { getResponseError } from "../core/api.js";
 import { askAction } from "../components/dialog.js";
 import { setStatus } from "../components/feedback.js";
-import { normalizeResolutionFields, initializeResolutionControls, syncGenerationSummary } from "../components/fields.js";
+import { normalizeResolutionFields, initializeResolutionControls, syncGenerationSummary, GENERATION_IDS, validGeneration, setFieldValue, collectGeneration } from "../components/fields.js";
 import { WEIGHT_IDS, WEIGHT_NUMBER_IDS, syncWeightCard, loadWeightFields, collectWeights } from "../components/controls.js";
 
 const SETTING_IDS = [
-    "model", "width", "height", "steps", "prompt_guidance", "sampler",
-    "prompt_guidance_rescale", "noise_schedule", "base_prompt",
+    ...GENERATION_IDS, "base_prompt",
     "negative_prompt", "max_cache_size", "webp_quality", ...WEIGHT_IDS
 ];
 
@@ -50,13 +49,7 @@ export class SettingsManager {
     /** 테스트 값의 편집 화면 반영 및 저장 상태 갱신. */
     applyDraft(data, ids, dimension) {
         for (const id of ids) {
-            const field = getInput(id);
-            const value = String(data.generation[id] ?? data.prompt_settings[id]);
-            if (field.tagName === "SELECT" && !Array.from(field.options).some(option => option.value === value)) {
-                field.add(new Option(value, value));
-            }
-            field.value = value;
-            field.removeAttribute("aria-invalid");
+            setFieldValue("", id, data.generation[id] ?? data.prompt_settings[id]);
         }
         loadWeightFields("", data.prompt_settings);
         this.#lastEditedDimension = dimension;
@@ -261,36 +254,18 @@ export class SettingsManager {
             }
             const config = await response.json();
             const fields = [
-                [config?.generation, ["model", "sampler", "noise_schedule"], "string"],
-                [config?.generation, ["width", "height", "steps", "prompt_guidance", "prompt_guidance_rescale"], "number"],
                 [config?.prompt, ["base_prompt", "negative_prompt"], "string"],
                 [config?.cache, ["max_cache_size", "webp_quality", "test_webp_quality"], "number"]
             ];
-            const valid = fields.every(([group, keys, type]) =>
+            const valid = validGeneration(config?.generation) && fields.every(([group, keys, type]) =>
                 keys.every(key => typeof group?.[key] === type
                     && (type !== "number" || Number.isFinite(group[key])))
             );
             if (!valid) throw new Error("잘못된 설정 응답");
     
-            // 기존 프리셋의 사용자 정의 선택값 보존.
-            for (const id of ["model", "sampler", "noise_schedule"]) {
-                const select = getInput(id);
-                const value = config.generation[id];
-                if (!Array.from(select.options).some(option => option.value === value)) {
-                    select.add(new Option(value, value));
-                }
-            }
-    
-            // 이미지 생성 옵션 반영.
-            getInput("model").value = config.generation.model;
-            getInput("width").value = config.generation.width;
-            getInput("height").value = config.generation.height;
-            getInput("steps").value = config.generation.steps;
-            getInput("prompt_guidance").value = config.generation.prompt_guidance;
-            getInput("sampler").value = config.generation.sampler;
-            getInput("prompt_guidance_rescale").value = config.generation.prompt_guidance_rescale;
-            getInput("noise_schedule").value = config.generation.noise_schedule;
-    
+            // 이미지 생성 옵션 및 사용자 정의 선택값 보존.
+            for (const id of GENERATION_IDS) setFieldValue("", id, config.generation[id]);
+
             // 프롬프트 및 캐시 옵션 반영.
             getInput("base_prompt").value = config.prompt.base_prompt;
             getInput("negative_prompt").value = config.prompt.negative_prompt;
@@ -341,16 +316,7 @@ export class SettingsManager {
     /** 현재 입력값을 NaifyConfig 요청 구조로 변환. */
     #collect() {
         const config = {
-            generation: {
-                model: getInput("model").value,
-                width: Number(getInput("width").value),
-                height: Number(getInput("height").value),
-                steps: Number(getInput("steps").value),
-                prompt_guidance: Number(getInput("prompt_guidance").value),
-                sampler: getInput("sampler").value,
-                prompt_guidance_rescale: Number(getInput("prompt_guidance_rescale").value),
-                noise_schedule: getInput("noise_schedule").value
-            },
+            generation: collectGeneration().generation,
             prompt: {
                 base_prompt: getInput("base_prompt").value,
                 negative_prompt: getInput("negative_prompt").value,
@@ -368,12 +334,12 @@ export class SettingsManager {
     
     /** 필수 수치 입력 및 서버 보정 대상 이외의 범위 검증. */
     #validate() {
-        let invalid = null;
-        for (const id of SETTING_IDS) {
+        let {invalid} = collectGeneration();
+        for (const id of SETTING_IDS.filter(id => !GENERATION_IDS.includes(id))) {
             const input = getInput(id);
             if (input.type !== "number") continue;
             const value = input.valueAsNumber;
-            const integer = ["width", "height", "steps", "webp_quality"].includes(id);
+            const integer = id === "webp_quality";
             const valid = input.value.trim() !== "" && Number.isFinite(value) &&
                 (!integer || Number.isSafeInteger(value)) &&
                 (id !== "max_cache_size" || (value > 0 && Number.isSafeInteger(Math.round(value * 1024 * 1024)))) &&

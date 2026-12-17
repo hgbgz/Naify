@@ -223,3 +223,5 @@ button svg { display: block; width: 18px; height: 18px; flex: 0 0 auto; aspect-r
 .frame-heading h2:only-child { width: 100%; }
 .frame-heading[data-spacing="flush"] { margin-bottom: 0; }
 .generation-summary { margin: 6px 0 0; }
+.is-generation-collapsed > .frame-heading { margin-bottom: 0; }
+.cache-gallery-actions[data-layout="actions-only"] { display: flex; justify-content: flex-end; }

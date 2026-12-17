@@ -1,4 +1,55 @@
 import { getInput } from "../core/utils.js";
+import { setFrameExpanded } from "./frame.js";
+
+export const GENERATION_IDS = Object.freeze(["model", "width", "height", "steps", "prompt_guidance", "sampler", "prompt_guidance_rescale", "noise_schedule"]);
+const GENERATION_STRING_IDS = new Set(["model", "sampler", "noise_schedule"]);
+const GENERATION_INTEGER_IDS = new Set(["width", "height", "steps"]);
+
+/** 일반·테스트 생성 응답의 동일 자료형 검사. 서버 보정 범위 유지. */
+export function validGeneration(generation) {
+    const valid = GENERATION_IDS.every(id => GENERATION_STRING_IDS.has(id) ?
+        typeof generation?.[id] === "string" : Number.isFinite(generation?.[id]));
+    return valid;
+}
+
+/** 사용자 정의 선택값을 보존하는 공통 필드 적용. */
+export function setFieldValue(prefix, id, value) {
+    const field = getInput(prefix + id);
+    const normalized = String(value);
+    if (field.tagName === "SELECT" && !Array.from(field.options).some(option => option.value === normalized)) {
+        field.add(new Option(normalized, normalized));
+    }
+    field.value = normalized;
+    field.removeAttribute("aria-invalid");
+}
+
+/** 생성 필드의 동일 수치 검사 및 입력 스냅샷. */
+export function collectGeneration(prefix = "") {
+    const generation = {};
+    let invalid = null;
+    for (const id of GENERATION_IDS) {
+        const field = getInput(prefix + id);
+        const numeric = !GENERATION_STRING_IDS.has(id);
+        const value = numeric ? field.valueAsNumber : field.value;
+        const valid = !numeric || (Number.isFinite(value) &&
+            (!GENERATION_INTEGER_IDS.has(id) || Number.isSafeInteger(value)));
+        field.setAttribute("aria-invalid", String(!valid));
+        if (!valid && invalid === null) invalid = field;
+        generation[id] = value;
+    }
+    const result = {generation, invalid};
+    return result;
+}
+
+/** 생성 카드의 펼침과 공통 요약 표시. */
+export function setGenerationExpanded(prefix, expanded) {
+    const summary = getInput(prefix + "settings-summary");
+    const card = summary.closest("[data-frame]");
+    const button = card.querySelector(".disclosure-button");
+    setFrameExpanded(button, expanded);
+    card.classList.toggle("is-generation-collapsed", !expanded);
+    syncGenerationSummary(prefix);
+}
 
 export const MIN_RESOLUTION = 512;
 export const MAX_RESOLUTION = 3008;

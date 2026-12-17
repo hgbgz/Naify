@@ -1,7 +1,7 @@
 import { getInput } from "../core/utils.js";
 import { TabGroup } from "../components/tabs.js";
 import { setFrameExpanded } from "../components/frame.js";
-import { syncGenerationSummary } from "../components/fields.js";
+import { setGenerationExpanded } from "../components/fields.js";
 
 /** 탭·화면 배치 및 설정 카드 표시 상태의 소유자. */
 export function createDashboard(hooks) {
@@ -73,11 +73,13 @@ export function createDashboard(hooks) {
     function syncSettingsCollapse() {
         for (const name of ["prompt", "generation"]) {
             const button = getInput(name + "-toggle");
-            const collapsed = portraitSettingsQuery.matches && collapsedSettings.has(name);
-            setFrameExpanded(button, !collapsed);
-            button.closest(".collapsible-settings-card").classList.toggle("is-collapsed", collapsed);
+            const collapsed = (name === "generation" || portraitSettingsQuery.matches) && collapsedSettings.has(name);
+            if (name === "generation") setGenerationExpanded("", !collapsed);
+            else {
+                setFrameExpanded(button, !collapsed);
+                button.closest(".collapsible-settings-card").classList.toggle("is-collapsed", collapsed);
+            }
         }
-        syncGenerationSummary();
         resizeVisiblePrompt();
     }
     
@@ -85,7 +87,7 @@ export function createDashboard(hooks) {
     function initializeSettingsCollapse() {
         for (const name of ["prompt", "generation"]) {
             getInput(name + "-toggle").addEventListener("click", () => {
-                if (!portraitSettingsQuery.matches) return;
+                if (name === "prompt" && !portraitSettingsQuery.matches) return;
                 if (collapsedSettings.has(name)) collapsedSettings.delete(name);
                 else collapsedSettings.add(name);
                 syncSettingsCollapse();

@@ -107,8 +107,7 @@
 
                         <section data-frame class="aligned-fields collapsible-settings-card">
                             <div data-frame-heading data-frame-spacing="normal"><span data-frame-title class="settings-card-heading">
-                                <span class="settings-static-title">이미지 생성 설정</span>
-                                <button type="button" id="generation-toggle" class="settings-collapse-button disclosure-button" aria-expanded="true" aria-controls="generation-fields">
+                                <button type="button" id="generation-toggle" class="disclosure-button" aria-expanded="true" aria-controls="generation-fields">
                                     <span>이미지 생성 설정</span>
                                     
                                 </button>
@@ -166,10 +165,7 @@
                                     <input type="range" id="thumbnail-columns" aria-label="열 개수" min="1" max="4" value="4" step="1" disabled>
                                     <output id="thumbnail-columns-value" for="thumbnail-columns">4열</output>
                                 </label>
-                                <div class="cache-toolbar-buttons">
-                                    <button type="button" id="refresh-cache" data-icon="original" class="cache-toolbar-icon" title="목록 새로고침" aria-label="목록 새로고침" data-button="secondary"></button>
-                                    <button type="button" id="clear-cache" data-icon="delete" class="cache-toolbar-icon" title="이미지 전체 삭제" aria-label="이미지 전체 삭제" data-button="danger"></button>
-                                </div>
+                                <div data-cache-toolbar data-refresh-id="refresh-cache" data-clear-id="clear-cache"></div>
                             </div>
                             <p id="cache-action-status" role="status"></p>
                             <div class="favorite-filter" role="group" aria-label="이미지 필터">
@@ -251,7 +247,7 @@
                             </section>
                             <div data-weight-card data-prefix="test-" data-compact></div>
                             <section data-frame class="aligned-fields compact-fields test-generation-settings">
-                                <div data-frame-heading data-frame-spacing="flush"><span data-frame-title class="test-settings-heading">
+                                <div data-frame-heading data-frame-spacing="normal"><span data-frame-title class="test-settings-heading">
                                     <button type="button" id="test-settings-toggle" class="disclosure-button" aria-expanded="true" aria-controls="test-generation-fields">
                                         <span>이미지 생성 설정</span>
                                         
@@ -280,18 +276,14 @@
                         </div>
                     </div>
                     <section data-frame class="test-cache-panel">
-                        <div data-frame-heading data-frame-variant="wrap" data-frame-spacing="flush"><span data-frame-title>테스트 캐시 관리</span>
-                            <div class="cache-toolbar-buttons">
-                                <button type="button" id="test-cache-refresh" data-icon="original" class="cache-toolbar-icon" title="목록 새로고침" aria-label="테스트 목록 새로고침" data-button="secondary"></button>
-                                <button type="button" id="test-cache-clear" data-icon="delete" class="cache-toolbar-icon" title="테스트 이미지 전체 삭제" aria-label="테스트 이미지 전체 삭제" disabled data-button="danger"></button>
-                            </div>
-                        </div>
+                        <div data-frame-heading data-frame-spacing="normal"><span data-frame-title>테스트 캐시 관리</span></div>
                         <div class="aligned-fields"><div class="settings-fields"><div data-field><label for="test_webp_quality">WebP 압축 품질(Q):</label> <input type="number" id="test_webp_quality" min="1" max="100" value="90"></div></div></div>
                         <p class="muted">설정 저장 없이 다음 테스트 생성부터 적용돼요.</p>
                         <p id="test-cache-status" role="status">테스트 이미지 목록을 확인하는 중...</p>
                         <div class="cache-meter" id="test-cache-meter" role="progressbar" aria-label="테스트 캐시 사용량" aria-valuemin="0" aria-valuemax="100"><div id="test-cache-meter-fill"></div></div>
                         <p id="test-cache-usage" class="muted"></p>
                         <p class="muted">일반 이미지와 별도로 보관되며, 용량이 초과되면 즐겨찾기를 제외한 오래된 이미지부터 삭제돼요.</p>
+                        <div class="cache-gallery-actions" data-layout="actions-only"><div data-cache-toolbar data-refresh-id="test-cache-refresh" data-clear-id="test-cache-clear"></div></div>
                         <p id="test-cache-action-status" role="status" aria-live="polite"></p>
                         <div class="favorite-filter" role="group" aria-label="이미지 필터">
                                 <button type="button"  id="test-cache-filter-all" aria-pressed="true" data-button="secondary">전체</button>
@@ -400,6 +392,10 @@ NAI4.5 Danbooru英태그限,自然語·文·Base·화풍·품질禁
             <button type="button" id="revert-settings"  disabled data-button="secondary">되돌리기</button>
             <button type="button" id="save-button" disabled data-button="primary">설정 저장</button>
         </div>
+        <template id="cache-toolbar-template"><div class="cache-toolbar-buttons">
+            <button type="button" data-toolbar-action="refresh" data-icon="original" class="cache-toolbar-icon" title="목록 새로고침" aria-label="목록 새로고침" disabled data-button="secondary"></button>
+            <button type="button" data-toolbar-action="clear" data-icon="delete" class="cache-toolbar-icon" title="이미지 전체 삭제" aria-label="이미지 전체 삭제" disabled data-button="danger"></button>
+        </div></template>
         <template id="frame-heading-template"><div class="card-heading frame-heading"><h2></h2></div></template>
         <template id="generation-fields-template">
                                 <div data-field>

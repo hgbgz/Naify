@@ -87,7 +87,6 @@
 .test-url-heading button { min-height: 30px; font-size: 12px; padding-inline: 10px; }
 #test-url-preview { margin: 8px 0; padding: 10px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--radius-control); color: var(--accent-secondary); font: 12px/1.6 Consolas,"D2Coding",monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .test-url-example p { margin: 6px 0 0; }
-#test-generation-fields { margin-top: var(--section-gap); }
 .compact-fields > .settings-fields > div { gap: 8px; margin-bottom: 8px; grid-template-columns: minmax(0,1fr) minmax(0,52%); }
 .test-generation-settings > .settings-fields > .resolution-row { grid-template-columns: minmax(0,1fr) minmax(0,190px); }
 .test-generation-settings .resolution-controls { grid-template-columns: minmax(0,72px) auto minmax(0,72px) auto; gap: 4px; }

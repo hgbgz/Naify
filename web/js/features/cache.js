@@ -199,7 +199,8 @@ export function createCacheManager(hooks) {
         for (const item of getInput("cache-gallery").querySelectorAll("figure[data-image-id]:not(.cache-placeholder)")) {
             syncCacheItem(item);
         }
-        getInput("clear-cache").disabled = !hooks.connected() || hooks.restarting() || clearingCache || regeneratingImages.size > 0 || deletingImages.size > 0;
+        getInput("refresh-cache").disabled = !hooks.connected() || hooks.restarting() || clearingCache;
+        getInput("clear-cache").disabled = cacheImagesLoaded && cacheImages.length === 0 || !hooks.connected() || hooks.restarting() || clearingCache || regeneratingImages.size > 0 || deletingImages.size > 0;
     }
     
     let viewer;

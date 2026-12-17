@@ -115,6 +115,12 @@ export function createButton({variant = "primary", className = "", icon, label, 
 
 /** 정적 선언의 공통 버튼과 도움말 동작 연결. */
 export function mountControls() {
+    for (const declaration of document.querySelectorAll("[data-cache-toolbar]")) {
+        const toolbar = getInput("cache-toolbar-template").content.firstElementChild.cloneNode(true);
+        toolbar.querySelector('[data-toolbar-action="refresh"]').id = declaration.dataset.refreshId;
+        toolbar.querySelector('[data-toolbar-action="clear"]').id = declaration.dataset.clearId;
+        declaration.replaceWith(toolbar);
+    }
     for (const button of document.querySelectorAll("button[data-button]")) setButtonVariant(button, button.dataset.button);
     for (const button of document.querySelectorAll("button[data-icon]")) {
         if (!button.querySelector("svg")) button.prepend(createCacheActionIcon(button.dataset.icon));
