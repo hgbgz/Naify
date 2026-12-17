@@ -38,3 +38,5 @@ Gallery는 기존 슬롯을 유지하고 populateThumbnail으로 일반·테스�
 모의 생성 브라우저 회귀는 NovelAI 호출 없이 다중 테스트 생성, 지연 프리뷰, 일반 재생성 탭 전환 및 SSE 연결 복구를 검증. HTML 속성 파싱 및 정적 import 검사 범위 확대. CSS 내부 import에도 동일 자산 리비전 적용.
 
 ImageViewer는 일반·테스트 상세의 순환 탐색, 포인터 제스처 및 이미지 전환 자원을 공통 관리. 각 Feature는 현재 필터·정렬 목록 및 선택 ID를 제공하고 최신 이미지가 준비된 후 상세 정보와 조작 대상을 함께 갱신.
+
+일반·테스트 이미지 생성 설정의 접기 요약은 fields.js의 syncGenerationSummary와 공통 generation-summary 스타일 사용. 기존 각 화면의 접기 상태 소유권과 반응형 정책 유지.

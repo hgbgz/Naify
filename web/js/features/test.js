@@ -8,7 +8,7 @@ import { populateThumbnail } from "../components/thumbnail.js";
 import { ImageViewer } from "../components/image-viewer.js";
 import { createTestResult } from "./test-result.js";
 import { Favorites, updateFavoriteFilter } from "./favorites.js";
-import { MIN_RESOLUTION, MAX_RESOLUTION_SUM, RESOLUTION_STEP, normalizeResolutionFields, initializeResolutionControls } from "../components/fields.js";
+import { MIN_RESOLUTION, MAX_RESOLUTION_SUM, RESOLUTION_STEP, normalizeResolutionFields, initializeResolutionControls, syncGenerationSummary } from "../components/fields.js";
 import { WEIGHT_IDS, WEIGHT_NUMBER_IDS, syncWeightCard, loadWeightFields, collectWeights } from "../components/controls.js";
 import { setFrameExpanded } from "../components/frame.js";
 import { TabGroup } from "../components/tabs.js";
@@ -64,19 +64,15 @@ export function createTestManager(hooks) {
     
     /** 테스트 생성 설정의 접기 상태와 현재 옵션 요약 갱신. */
     function syncTestSettingsSummary() {
-        const sampler = getInput("test-sampler");
-        const samplerName = sampler.selectedOptions[0]?.textContent || sampler.value || "—";
-        const width = getInput("test-width").value || "—";
-        const height = getInput("test-height").value || "—";
-        const steps = getInput("test-steps").value || "—";
+        const width = getInput("test-width").valueAsNumber;
+        const height = getInput("test-height").valueAsNumber;
         if (!testResult.hasResolution && Number(width) >= MIN_RESOLUTION && Number(height) >= MIN_RESOLUTION &&
             Number(width) % RESOLUTION_STEP === 0 && Number(height) % RESOLUTION_STEP === 0 &&
             Number(width) + Number(height) <= MAX_RESOLUTION_SUM) {
             testResult.setRatio(Number(width), Number(height));
         }
-        getInput("test-settings-summary").textContent = width + " × " + height + " · " + steps + " steps · " + samplerName;
         setFrameExpanded(getInput("test-settings-toggle"), testSettingsExpanded);
-        getInput("test-settings-summary").hidden = testSettingsExpanded;
+        syncGenerationSummary("test-");
     }
     
     /** 표시할 대기 또는 생성 요청의 해상도 스냅샷 적용. */

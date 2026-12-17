@@ -2,7 +2,7 @@ import { getInput } from "../core/utils.js";
 import { getResponseError } from "../core/api.js";
 import { askAction } from "../components/dialog.js";
 import { setStatus } from "../components/feedback.js";
-import { normalizeResolutionFields, initializeResolutionControls } from "../components/fields.js";
+import { normalizeResolutionFields, initializeResolutionControls, syncGenerationSummary } from "../components/fields.js";
 import { WEIGHT_IDS, WEIGHT_NUMBER_IDS, syncWeightCard, loadWeightFields, collectWeights } from "../components/controls.js";
 
 const SETTING_IDS = [
@@ -103,6 +103,7 @@ export class SettingsManager {
     
     /** 서버 상태와 변경 개수를 반영한 저장 버튼 및 안내 표시. */
     syncDirty() {
+        syncGenerationSummary();
         const count = this.countChangedFields();
         const available = this.#settingsReady && !this.#settingsBusy;
         getInput("save-button").disabled = !available || count === 0;

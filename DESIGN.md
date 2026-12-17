@@ -25,7 +25,7 @@ web/styles/tokens.css의 :root 토큰을 사용한다.
 
 ## 4. 프레임과 카드
 - 일반 프레임은 data-frame 및 공통 Frame 헤더 템플릿 사용. 신규 카드 헤더 직접 구현 금지. 기존 .settings-card, .card-heading은 컴포넌트가 부여.
-- 설정 행은 .aligned-fields 및 .settings-fields, 좁은 카드의 밀집 배치는 .compact-fields 사용.
+- 설정 행은 .aligned-fields 및 .settings-fields, 좁은 카드의 밀집 배치는 .compact-fields 사용. 일반·테스트 이미지 생성 설정 접기 시 공통 generation-summary 및 syncGenerationSummary 사용. 현재 입력 해상도·단계·샘플러 표시.
 - 프레임 헤더는 data-frame-variant="default|compact|wrap", data-frame-spacing="normal|flush"의 공통 변형만 사용. 기능별 헤더 크기·간격 독자 정의 금지. 동일 계층의 여백, 테두리, 모서리, 제목 통일. 불필요한 카드 중첩 금지.
 - 비활성 카드의 어두운 배경 허용. 재활성화 컨트롤은 가독성 유지.
 

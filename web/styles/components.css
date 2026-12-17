@@ -222,3 +222,4 @@ button svg { display: block; width: 18px; height: 18px; flex: 0 0 auto; aspect-r
 .frame-heading[data-variant="wrap"] { flex-wrap: wrap; }
 .frame-heading h2:only-child { width: 100%; }
 .frame-heading[data-spacing="flush"] { margin-bottom: 0; }
+.generation-summary { margin: 6px 0 0; }

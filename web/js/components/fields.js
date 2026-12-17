@@ -36,6 +36,19 @@ export function normalizeResolutionFields(prefix, preferred, commit = false) {
     return valid;
 }
 
+/** 일반·테스트 생성 설정의 현재 입력값 요약 및 접기 표시 동기화. */
+export function syncGenerationSummary(prefix = "") {
+    const summary = getInput(prefix + "settings-summary");
+    const sampler = getInput(prefix + "sampler");
+    const samplerName = sampler.selectedOptions[0]?.textContent || sampler.value || "—";
+    const width = getInput(prefix + "width").value || "—";
+    const height = getInput(prefix + "height").value || "—";
+    const steps = getInput(prefix + "steps").value || "—";
+    const text = width + " × " + height + " · " + steps + " steps · " + samplerName;
+    if (summary.textContent !== text) summary.textContent = text;
+    summary.hidden = !getInput(prefix + "generation-fields").hidden;
+}
+
 /** 생성 설정 및 테스트 설정의 공통 해상도 입력 이벤트 연결. */
 export function initializeResolutionControls(prefix, onDimension, sync) {
     for (const dimension of ["width", "height"]) {
