@@ -37,7 +37,7 @@ const queue = createQueue({
         if (dashboard.activeTab === "test") test.refresh();
     },
     onDisconnect: () => {
-        test.syncControls();
+        test.disconnect();
         test.syncProgress();
         cache.disconnect();
     }
@@ -73,8 +73,8 @@ const connection = new Connection({
 const feedback = new StatusFeedback(element => {
     if (element.id === "save-status") settings.syncDirty();
 });
-function showTemporaryStatus(element, message, delay) {
-    feedback.show(element, message, delay);
+function showTemporaryStatus(element, message, kind, delay) {
+    feedback.show(element, message, kind, delay);
 }
 const settings = new SettingsManager({
     isTestTab: () => dashboard.activeTab === "test",

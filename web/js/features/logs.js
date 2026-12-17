@@ -60,9 +60,9 @@ export function createLogs(hooks) {
         const lines = Array.from(getInput("server-log-output").children).filter(line => !line.hidden);
         try {
             await navigator.clipboard.writeText(lines.map(line => line.textContent).join("\n"));
-            hooks.showStatus(getInput("log-action-status"), "로그 복사 완료");
+            hooks.showStatus(getInput("log-action-status"), "로그 복사 완료", "success");
         } catch (error) {
-            hooks.showStatus(getInput("log-action-status"), "로그 복사 실패");
+            hooks.showStatus(getInput("log-action-status"), "로그 복사 실패", "error");
         }
     }
     

@@ -230,11 +230,11 @@ export class SettingsManager {
             }
             committed = true;
             const refreshed = await this.refresh();
-            this.#hooks.showStatus(status, refreshed ? `활성 프리셋: ${this.#activePreset}` : "프리셋 작업 완료 · 설정 동기화 실패");
+            this.#hooks.showStatus(status, refreshed ? `활성 프리셋: ${this.#activePreset}` : "프리셋 작업 완료 · 설정 동기화 실패", refreshed ? "success" : "warning");
         } catch (error) {
             const refreshed = await this.refresh();
             const prefix = committed ? "프리셋 일부 작업 완료" : "프리셋 작업 확인 실패";
-            this.#hooks.showStatus(status, `${prefix}: ${error.message}${refreshed ? "" : " · 설정 동기화 실패"}`, 7000);
+            this.#hooks.showStatus(status, `${prefix}: ${error.message}${refreshed ? "" : " · 설정 동기화 실패"}`, committed ? "warning" : "error", 7000);
         } finally {
             this.setBusy(false);
         }
@@ -362,7 +362,7 @@ export class SettingsManager {
             this.#hooks.revealInvalid(tab);
             if (WEIGHT_NUMBER_IDS.includes(invalid.id)) syncWeightCard("", true);
             invalid.focus();
-            this.#hooks.showStatus(getInput("save-status"), "잘못된 숫자 입력값을 확인하세요.", 7000);
+            this.#hooks.showStatus(getInput("save-status"), "잘못된 숫자 입력값을 확인하세요.", "error", 7000);
             return;
         }
         this.setBusy(true);
@@ -381,19 +381,19 @@ export class SettingsManager {
     
             if (!response.ok) {
                 const message = await getResponseError(response);
-                this.#hooks.showStatus(statusElement, `설정 저장 실패: ${message}`, 7000);
+                this.#hooks.showStatus(statusElement, `설정 저장 실패: ${message}`, "error", 7000);
                 return;
             }
     
             const refreshed = await this.#loadConfig();
             this.#hooks.showStatus(statusElement, refreshed
-                ? "설정 저장 완료!" : "설정 저장 완료 · 화면 갱신 실패");
+                ? "설정 저장 완료!" : "설정 저장 완료 · 화면 갱신 실패", refreshed ? "success" : "warning");
             await this.#hooks.refreshCache();
         } catch (error) {
             // 응답 유실 시 저장 여부의 임의 판단 및 자동 재요청 방지.
             this.#settingsReady = false;
             await this.refresh();
-            this.#hooks.showStatus(statusElement, "설정 저장 결과를 확인하지 못했습니다.", 7000);
+            this.#hooks.showStatus(statusElement, "설정 저장 결과를 확인하지 못했습니다.", "warning", 7000);
             console.error("[Naify] 설정 저장 실패:", error);
         } finally {
             this.setBusy(false);

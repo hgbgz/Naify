@@ -43,7 +43,7 @@ export async function saveApiKey(showTemporaryStatus) {
 
     // 빈 입력에 의한 기존 키 삭제 방지.
     if (apiKey.length === 0) {
-        showTemporaryStatus(statusElement, "API 키를 입력하세요.");
+        showTemporaryStatus(statusElement, "API 키를 입력하세요.", "warning");
         return;
     }
 
@@ -64,15 +64,15 @@ export async function saveApiKey(showTemporaryStatus) {
                 : response.status === 503
                     ? "NovelAI 인증 서버에 연결할 수 없습니다. 기존 키는 유지됩니다."
                     : `API 키 변경 실패 (HTTP ${response.status})`;
-            showTemporaryStatus(statusElement, message);
+            showTemporaryStatus(statusElement, message, response.status === 503 ? "warning" : "error");
             return;
         }
 
-        showTemporaryStatus(statusElement, "API 키가 변경되었습니다!");
+        showTemporaryStatus(statusElement, "API 키가 변경되었습니다!", "success");
         apiKeyInput.value = ""; // 입력란의 인증 정보 노출 방지.
         await loadApiKeyStatus();
     } catch (error) {
-        showTemporaryStatus(statusElement, "Naify가 응답하지 않습니다.");
+        showTemporaryStatus(statusElement, "Naify가 응답하지 않습니다.", "error");
         // API 키 원문의 콘솔 기록 금지.
         console.error("[Naify] API 키 변경 실패:", error);
     } finally {

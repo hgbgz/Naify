@@ -167,7 +167,7 @@ export function createTestManager(hooks) {
             testDimension = "height";
             testInitialized = true;
             syncTestSettingsSummary();
-            showTemporaryStatus(status, "프리셋 불러오기 완료!");
+            showTemporaryStatus(status, "프리셋 불러오기 완료!", "success");
         } catch (error) {
             setStatus(status, "프리셋 불러오기 실패: " + error.message, "error");
         } finally {
@@ -203,7 +203,7 @@ export function createTestManager(hooks) {
             if (!settings.ready || settings.busy || settings.activePreset !== target || !hooks.connected() || hooks.restarting()) return;
             hooks.selectTab("settings");
             settings.applyDraft(data, ids, testDimension);
-            showTemporaryStatus(getInput("save-status"), "'" + target + "' 편집 화면으로 내보냈어요. 설정 저장을 눌러 반영하세요.");
+            showTemporaryStatus(getInput("save-status"), "'" + target + "' 편집 화면으로 내보냈어요. 설정 저장을 눌러 반영하세요.", "success");
         } finally {
             testPresetBusy = false;
             syncTestControls();
@@ -485,9 +485,9 @@ export function createTestManager(hooks) {
             updateTestUrlExample();
             if (dialog.open && testSelectedImage?.id === image.id && testDetailVersion === version) dialog.close();
             if (hooks.active() && !dialog.open) getInput("dashboard-content").scrollTop = 0;
-            showTemporaryStatus(getInput("test-generation-status"), "이미지 설정 불러오기 완료!");
+            showTemporaryStatus(getInput("test-generation-status"), "이미지 설정 불러오기 완료!", "success");
         } catch (error) {
-            showTemporaryStatus(detailStatus(image, version), "설정 불러오기 실패: " + error.message);
+            showTemporaryStatus(detailStatus(image, version), "설정 불러오기 실패: " + error.message, "error");
         } finally {
             testCacheBusy = false;
             syncTestControls();
@@ -521,10 +521,10 @@ export function createTestManager(hooks) {
             if (hooks.active()) renderTestCache();
             const refreshed = await loadTestCache();
             showTemporaryStatus(getInput("test-cache-action-status"), "테스트 이미지 삭제 완료" +
-                (refreshed === false ? " · 목록 갱신 실패" : ""));
+                (refreshed === false ? " · 목록 갱신 실패" : ""), refreshed === false ? "warning" : "success");
         } catch (error) {
             await loadTestCache();
-            showTemporaryStatus(detailStatus(image, version), "테스트 이미지 삭제 결과 확인 실패: " + error.message);
+            showTemporaryStatus(detailStatus(image, version), "테스트 이미지 삭제 결과 확인 실패: " + error.message, "warning");
         } finally {
             testCacheBusy = false;
             syncTestControls();
@@ -562,9 +562,9 @@ export function createTestManager(hooks) {
             const status = getInput("test-url-status");
             try {
                 await navigator.clipboard.writeText(getInput("test-url-preview").textContent);
-                showTemporaryStatus(status, "예시 Markdown 복사 완료");
+                showTemporaryStatus(status, "예시 Markdown 복사 완료", "success");
             } catch (error) {
-                showTemporaryStatus(status, "복사 실패 · 예시를 직접 선택해 복사해 주세요.");
+                showTemporaryStatus(status, "복사 실패 · 예시를 직접 선택해 복사해 주세요.", "warning");
             }
         });
         syncTestSettingsSummary();
@@ -634,6 +634,13 @@ export function createTestManager(hooks) {
         syncTestControls();
         syncTestProgress();
     }
+    function disconnect() {
+        testCacheVersion += 1;
+        testCacheSize = null;
+        testPreviewRevision = 0;
+        updateTestCacheMeter();
+        syncTestControls();
+    }
     function leave() {
         testCacheVersion += 1;
         testGallery.clear();
@@ -660,7 +667,7 @@ export function createTestManager(hooks) {
         }
         initializeTestGeneration();
     }
-    return Object.freeze({bind, enter, leave, onSettingsLoaded, refresh: loadTestCache,
+    return Object.freeze({bind, enter, leave, disconnect, onSettingsLoaded, refresh: loadTestCache,
         syncControls: syncTestControls, syncProgress: syncTestProgress, syncPlacement: syncTestResultPlacement,
         updateUrl: updateTestUrlExample});
 }

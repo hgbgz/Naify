@@ -51,9 +51,9 @@ export function createQueue(hooks) {
             }
     
             const result = await response.json();
-            hooks.showStatus(statusElement, `대기 요청 ${result.cancelled_count}건을 취소했습니다.`);
+            hooks.showStatus(statusElement, `대기 요청 ${result.cancelled_count}건을 취소했습니다.`, "success");
         } catch (error) {
-            hooks.showStatus(statusElement, `대기 요청 취소 결과 확인 실패: ${error.message}`);
+            hooks.showStatus(statusElement, `대기 요청 취소 결과 확인 실패: ${error.message}`, "warning");
             console.error("[Naify] 대기 요청 취소 실패:", error);
         } finally {
             cancelBusy = false;

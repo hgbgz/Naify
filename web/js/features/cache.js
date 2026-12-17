@@ -478,7 +478,7 @@ export function createCacheManager(hooks) {
             unavailableRegeneration.delete(imageId);
             const refreshed = await loadCacheGallery();
             const message = refreshed === false ? "재생성 완료 · 목록 갱신 실패" : "재생성 완료!";
-            showTemporaryStatus(galleryStatus, imageId.slice(0, 6) + " · " + message);
+            showTemporaryStatus(galleryStatus, imageId.slice(0, 6) + " · " + message, refreshed === false ? "warning" : "success");
             if (selectedCacheImage?.id === imageId) {
                 const updatedImage = cacheImageIndex.get(imageId);
                 if (updatedImage && refreshed !== false) {
@@ -486,14 +486,14 @@ export function createCacheManager(hooks) {
                 } else {
                     viewer.setImage(getCacheImageUrl(selectedCacheImage));
                 }
-                if (selectedCacheImage?.id === imageId) showTemporaryStatus(status, message);
+                if (selectedCacheImage?.id === imageId) showTemporaryStatus(status, message, refreshed === false ? "warning" : "success");
             }
         } catch (error) {
             await loadCacheGallery();
             const prefix = receivedResponse ? "재생성 실패" : "재생성 결과 확인 실패";
-            showTemporaryStatus(galleryStatus, imageId.slice(0, 6) + " · " + prefix + ": " + error.message, 7000);
+            showTemporaryStatus(galleryStatus, imageId.slice(0, 6) + " · " + prefix + ": " + error.message, receivedResponse ? "error" : "warning", 7000);
             if (selectedCacheImage?.id === imageId) {
-                showTemporaryStatus(status, prefix + ": " + error.message, 7000);
+                showTemporaryStatus(status, prefix + ": " + error.message, receivedResponse ? "error" : "warning", 7000);
             }
         } finally {
             regeneratingImages.delete(imageId);
@@ -527,13 +527,13 @@ export function createCacheManager(hooks) {
             renderVisibleCache();
             const refreshed = await loadCacheGallery();
             if (refreshed === false) {
-                showTemporaryStatus(status, "이미지 삭제 완료 · 목록 갱신 실패");
+                showTemporaryStatus(status, "이미지 삭제 완료 · 목록 갱신 실패", "warning");
             }
         } catch (error) {
             await loadCacheGallery();
             const message = "삭제 결과 확인 실패: " + error.message;
-            showTemporaryStatus(status, message, 7000);
-            if (selectedCacheImage?.id === imageId) showTemporaryStatus(getInput("image-dialog-status"), message, 7000);
+            showTemporaryStatus(status, message, "warning", 7000);
+            if (selectedCacheImage?.id === imageId) showTemporaryStatus(getInput("image-dialog-status"), message, "warning", 7000);
         } finally {
             deletingImages.delete(imageId);
             syncRegenerationButtons();
@@ -567,10 +567,10 @@ export function createCacheManager(hooks) {
             renderVisibleCache();
             const refreshed = await loadCacheGallery();
             const suffix = refreshed === false ? " · 목록 갱신 실패" : "";
-            showTemporaryStatus(statusElement, `이미지 ${result.deleted_count}개 삭제 완료${suffix}`);
+            showTemporaryStatus(statusElement, `이미지 ${result.deleted_count}개 삭제 완료${suffix}`, refreshed === false ? "warning" : "success");
         } catch (error) {
             await loadCacheGallery();
-            showTemporaryStatus(statusElement, `이미지 삭제 결과 확인 실패: ${error.message}`);
+            showTemporaryStatus(statusElement, `이미지 삭제 결과 확인 실패: ${error.message}`, "warning");
             console.error("[Naify] 캐시 삭제 실패:", error);
         } finally {
             clearingCache = false;
@@ -644,9 +644,9 @@ export function createCacheManager(hooks) {
         getInput("copy-metadata").addEventListener("click", async () => {
             try {
                 await navigator.clipboard.writeText(getInput("image-metadata").textContent);
-                showTemporaryStatus(getInput("image-dialog-status"), "메타데이터 복사 완료");
+                showTemporaryStatus(getInput("image-dialog-status"), "메타데이터 복사 완료", "success");
             } catch (error) {
-                showTemporaryStatus(getInput("image-dialog-status"), "메타데이터 복사 실패");
+                showTemporaryStatus(getInput("image-dialog-status"), "메타데이터 복사 실패", "error");
             }
         });
         getInput("image-dialog-close").addEventListener("click", () => getInput("image-dialog").close());
@@ -668,9 +668,9 @@ export function createCacheManager(hooks) {
         getInput("image-dialog-copy").addEventListener("click", async () => {
             try {
                 await navigator.clipboard.writeText(getInput("image-dialog-path").value);
-                showTemporaryStatus(getInput("image-dialog-status"), "경로를 복사했습니다.");
+                showTemporaryStatus(getInput("image-dialog-status"), "경로를 복사했습니다.", "success");
             } catch (error) {
-                showTemporaryStatus(getInput("image-dialog-status"), "경로 복사에 실패했습니다.");
+                showTemporaryStatus(getInput("image-dialog-status"), "경로 복사에 실패했습니다.", "error");
             }
         });
         getInput("refresh-cache").addEventListener("click", loadCacheGallery);

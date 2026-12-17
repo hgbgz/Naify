@@ -180,7 +180,7 @@ export function createTutorial({dashboard, settings, showTemporaryStatus, getIma
             await navigator.clipboard.writeText(prompt.value);
             if (step !== 2) {
                 getInput("rules-manual").hidden = true;
-                showTemporaryStatus(getInput("rules-status"), "출력 규칙을 복사했어요.");
+                showTemporaryStatus(getInput("rules-status"), "출력 규칙을 복사했어요.", "success");
                 return;
             }
             copied = true;

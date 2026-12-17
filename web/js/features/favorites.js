@@ -57,7 +57,7 @@ export class Favorites {
             this.#options.changed(image.id, result.favorite);
             await this.#options.refresh();
         } catch (error) {
-            this.#options.showStatus(this.#options.status(image.id), "즐겨찾기 변경 실패: " + error.message);
+            this.#options.showStatus(this.#options.status(image.id), "즐겨찾기 변경 실패: " + error.message, "error");
         } finally {
             this.#pending.delete(image.id);
             this.#options.sync();

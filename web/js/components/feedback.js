@@ -36,11 +36,11 @@ export class StatusFeedback {
         this.#timers.delete(element);
     }
     /** 지정 시간 동안 작업 결과 표시. */
-    show(element, message, delay = 4000) {
+    show(element, message, kind = "neutral", delay = 4000) {
         clearTimeout(this.#timers.get(element));
-        setStatus(element, message, /실패|오류|못했습니다|잘못된/.test(message) ? "error" : /완료|저장됨|변경되었|취소했습니다|복사했습니다/.test(message) ? "success" : "neutral");
+        setStatus(element, message, kind);
         const timer = setTimeout(() => {
-            if (element.textContent === message) element.textContent = "";
+            if (element.textContent === message) setStatus(element, "");
             this.#timers.delete(element);
             this.#onChange(element);
         }, delay);
