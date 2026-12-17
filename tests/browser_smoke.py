@@ -289,6 +289,41 @@ def run() -> None:
                         expect(test_gallery.locator(".cache-placeholder").first).to_be_attached()
                         test_gallery.locator("figure[data-test-image-id]").last.scroll_into_view_if_needed()
                         expect(test_gallery.locator("figure[data-test-image-id]").last.locator("img.is-loaded")).to_be_visible()
+                    # 두 화면에서 동일한 카드 접기, 툴바, 용량 및 상세 UI의 실제 스타일 비교.
+                    for screen in (page, small):
+                        screen.locator("#tab-settings").click()
+                        normal = screen.locator("#generation-toggle")
+                        expect(normal).to_be_visible()
+                        if normal.get_attribute("aria-expanded") == "true":
+                            normal.click()
+                        expect(screen.locator("#settings-summary")).to_be_visible()
+                        normal_card = normal.locator("xpath=ancestor::section")
+                        normal_style = normal_card.evaluate("""el => ({
+                            padding: getComputedStyle(el).padding,
+                            heading: getComputedStyle(el.querySelector(".frame-heading")).marginBottom,
+                            summary: getComputedStyle(el.querySelector(".generation-summary")).margin,
+                            font: getComputedStyle(el.querySelector(".generation-summary")).fontSize
+                        })""")
+                        screen.locator("#tab-test").click()
+                        test_toggle = screen.locator("#test-settings-toggle")
+                        if test_toggle.get_attribute("aria-expanded") == "true":
+                            test_toggle.click()
+                        expect(screen.locator("#test-settings-summary")).to_be_visible()
+                        test_card = test_toggle.locator("xpath=ancestor::section")
+                        assert test_card.evaluate("""el => ({
+                            padding: getComputedStyle(el).padding,
+                            heading: getComputedStyle(el.querySelector(".frame-heading")).marginBottom,
+                            summary: getComputedStyle(el.querySelector(".generation-summary")).margin,
+                            font: getComputedStyle(el.querySelector(".generation-summary")).fontSize
+                        })""") == normal_style
+                        for normal_id, test_id in (("refresh-cache", "test-cache-refresh"), ("clear-cache", "test-cache-clear")):
+                            css = """el => {const s = getComputedStyle(el); return [s.width,s.height,s.padding,s.borderRadius,el.dataset.button]}"""
+                            assert screen.locator("#" + normal_id).evaluate(css) == screen.locator("#" + test_id).evaluate(css)
+                        expect(screen.locator("#test-cache-usage")).to_contain_text("%")
+                        screen.locator("#tab-cache").click()
+                        expect(screen.locator("#cache-meter-label")).to_contain_text("%")
+                        screen.locator("#tab-settings").click()
+                        normal.click()
                     # 공통 생성 입력 정의, 버튼 유형 및 툴팁 접근성 검증.
                     assert page.evaluate("""() => ["model", "width", "height", "steps", "prompt_guidance", "sampler", "prompt_guidance_rescale", "noise_schedule"].every(id => {
                         const a = document.getElementById(id), b = document.getElementById("test-" + id);

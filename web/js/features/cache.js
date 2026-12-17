@@ -200,7 +200,7 @@ export function createCacheManager(hooks) {
             syncCacheItem(item);
         }
         getInput("refresh-cache").disabled = !hooks.connected() || hooks.restarting() || clearingCache;
-        getInput("clear-cache").disabled = cacheImagesLoaded && cacheImages.length === 0 || !hooks.connected() || hooks.restarting() || clearingCache || regeneratingImages.size > 0 || deletingImages.size > 0;
+        getInput("clear-cache").disabled = !cacheImagesLoaded || cacheImages.length === 0 || !hooks.connected() || hooks.restarting() || clearingCache || regeneratingImages.size > 0 || deletingImages.size > 0;
     }
     
     let viewer;

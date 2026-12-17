@@ -241,7 +241,7 @@ export function createTestManager(hooks) {
             if (!response.ok) throw new Error("프리뷰 조회 실패");
             const blob = await response.blob();
             const isCurrent = () => testResult.imageId === null &&
-                testRequests.get(token)?.sequence === testDisplayedSequence &&
+                testRequests.get(token)?.sequence === testDisplayedSequence && !testRequests.get(token)?.finalizing &&
                 testPreviewRevision === revision && hooks.connected() &&
                 hooks.queue().active?.test_token === token;
             if (isCurrent()) await testResult.set(blob, null, isCurrent);
@@ -264,7 +264,7 @@ export function createTestManager(hooks) {
         }
         const request = testRequests.get(active.test_token);
         if (request.sequence > testDisplayedSequence) showTestRequest(request);
-        if (request.sequence === testDisplayedSequence && active.preview_revision > 0 && active.preview_revision !== testPreviewRevision) {
+        if (!request.finalizing && request.sequence === testDisplayedSequence && active.preview_revision > 0 && active.preview_revision !== testPreviewRevision) {
             testPreviewRevision = active.preview_revision;
             loadTestPreview(testPreviewRevision, active.test_token);
         }
@@ -296,7 +296,7 @@ export function createTestManager(hooks) {
         }
         data.webp_quality = qualityValue;
         const sequence = ++testRequestSequence;
-        const request = {sequence, width: data.generation.width, height: data.generation.height};
+        const request = {sequence, width: data.generation.width, height: data.generation.height, finalizing: false};
         const firstPending = testRequests.size === 0;
         testRequests.set(token, request);
         if (firstPending) showTestRequest(request);
@@ -316,11 +316,16 @@ export function createTestManager(hooks) {
             const imageId = response.headers.get("X-Naify-Image-Id");
             if (!/^[0-9a-f]{64}$/.test(imageId ?? "")) throw new Error("잘못된 이미지 ID");
             // 다음 작업의 중간 프리뷰를 이전 작업의 지연 응답으로 덮어쓰는 상황 방지.
+            request.finalizing = true;
             if (sequence >= testDisplayedSequence) {
                 testDisplayedSequence = sequence;
                 testPreviewRevision = 0;
                 testResult.setResolution(request.width, request.height);
-                await testResult.set(blob, imageId, () => sequence === testDisplayedSequence);
+                try {
+                    await testResult.set(blob, imageId, () => sequence === testDisplayedSequence);
+                } catch (error) {
+                    if (sequence === testDisplayedSequence) setStatus(status, "생성 완료 · 결과 이미지 표시 실패", "warning");
+                }
             }
         } catch (error) {
             if (sequence === testDisplayedSequence) {

@@ -32,7 +32,7 @@ web/styles/tokens.css의 :root 토큰을 사용한다.
 ## 5. 접기 및 펼치기
 - .disclosure-button의 배경 없는 제목, SVG 화살표 및 회전 사용.
 - aria-expanded, aria-controls 지정. 접힌 상태의 불필요한 내부 여백 제거.
-- 접기와 비활성화 구분, 입력 보존. 일반 설정의 기존 화면 방향별 동작 유지.
+- 접기와 비활성화 구분, 입력 보존. 일반 프롬프트 설정의 화면 방향별 동작 유지. 일반·테스트 이미지 생성 설정은 모든 화면에서 접기 가능하며 사용자 선택 유지. 좁은 테스트 화면의 초기 접힘 유지.
 
 ## 6. 버튼
 - 기본 실행 버튼은 data-button="primary", 보조·위험 버튼은 secondary·danger 선언 사용. 동적 버튼은 createButton 사용. 아이콘은 data-icon 선언 및 공통 SVG 생성기 사용. 탭·접기·이미지 링크 등 역할 특화 컨트롤은 해당 컴포넌트 규칙 적용.
@@ -49,7 +49,7 @@ web/styles/tokens.css의 :root 토큰을 사용한다.
 - .state-switch 및 role="switch", aria-checked 사용. 활성 상태 기존 강조 색상.
 - 표시 상태와 실제 설정 일치. 비활성화 시 값 보존.
 - 일시적 조작 제한과 기능 비활성화 구분.
-- .cache-meter 및 syncCacheMeter로 캐시 용량 표시 일관성 유지.
+- .cache-meter, syncCacheMeter 및 formatCacheUsage로 단위·소수점·퍼센트·조회 실패 표시 통일. 일반·테스트 갤러리의 새로고침·전체 삭제는 단일 cache-toolbar-template 사용.
 
 ## 9. 아이콘
 - SVG, currentColor, 기존 크기 및 선 굵기 사용. 기존 SVG 및 아이콘 생성 함수 재사용.
@@ -59,7 +59,7 @@ web/styles/tokens.css의 :root 토큰을 사용한다.
 - 상시 필요하지 않은 안내는 .help-icon, .tooltip 및 data-tooltip 공통 동작 활용.
 - 호버, 키보드 포커스, 터치 접근 지원.
 - 짧고 명확한 문구, 의미별 공통 색상, 중복 설명 배제.
-- 기존 상태 메시지 처리 함수 사용.
+- 기존 상태 메시지 처리 함수 사용. 성공·경고·오류·중립은 호출자가 명시하며 문구 기반 색상 추론 금지.
 
 ## 11. 모달
 - 기존 dialog 및 공통 스타일 사용. 바깥 클릭은 X/취소와 동일 경로.

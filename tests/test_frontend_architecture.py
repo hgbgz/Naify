@@ -90,9 +90,10 @@ class FrontendArchitectureTests(unittest.TestCase):
         html = (WEB / "index.html").read_text(encoding="utf-8")
         markup = ManagerMarkup()
         markup.feed(html)
-        for template in ("frame-heading-template", "field-template", "generation-fields-template", "weight-card-template"):
+        for template in ("frame-heading-template", "field-template", "generation-fields-template", "weight-card-template", "cache-toolbar-template"):
             self.assertEqual(sum(tag == "template" and attrs.get("id") == template for tag, attrs in markup.elements), 1)
         self.assertEqual(sum("data-generation-fields" in attrs for _, attrs in markup.elements), 2)
+        self.assertEqual(sum("data-cache-toolbar" in attrs for _, attrs in markup.elements), 2)
         for tag, attrs in markup.elements:
             if tag == "section":
                 self.assertNotIn("settings-card", (attrs.get("class") or "").split())

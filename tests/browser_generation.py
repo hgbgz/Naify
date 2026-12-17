@@ -5,6 +5,8 @@ from io import BytesIO
 from PIL import Image
 from playwright.sync_api import Browser, Page, expect
 
+from browser_image_viewer import open_thumbnail
+
 
 MOCK = """
 (() => {
@@ -139,7 +141,120 @@ def verify_generation_ui(browser: Browser, origin: str) -> None:
         page.evaluate("args => generationMock.complete(...args)", [4, image_bytes(29, 19)])
         page.locator("#tab-cache").click()
         expect(page.locator(".live-generation-card")).to_have_count(0)
+        # 잘못된 프리뷰는 이전 정상 이미지 유지, 동일 리비전 재조회 가능.
+        page.locator("#tab-test").click()
+        start = len(page.evaluate("generationMock.requests()"))
+        generate.click()
+        wait_request(page, "/test/generate", 3)
+        token = page.evaluate("generationMock.requests()")[start]["body"]["token"]
+        page.evaluate("a => generationMock.snapshot(a)", active("b" * 64, token, 4))
+        wait_request(page, "/generation/preview/4")
+        page.evaluate("args => generationMock.complete(...args)", [start + 1, image_bytes(41, 29)])
+        page.wait_for_function("document.getElementById('test-result-image').naturalWidth === 41")
+        current = active("b" * 64, token, 5)
+        page.evaluate("a => generationMock.snapshot(a)", current)
+        wait_request(page, "/generation/preview/5")
+        page.evaluate("args => generationMock.complete(...args)", [start + 2, base64.b64encode(b"not an image").decode("ascii")])
+        page.wait_for_function("""a => {
+            generationMock.snapshot(a);
+            return generationMock.requests().filter(r => r.path === "/generation/preview/5").length >= 2;
+        }""", arg=current)
+        assert page.locator("#test-result-image").evaluate("img => img.naturalWidth") == 41
+        page.evaluate("args => generationMock.complete(...args)", [start + 3, image_bytes(43, 29)])
+        page.wait_for_function("document.getElementById('test-result-image').naturalWidth === 43")
+        page.evaluate("args => generationMock.complete(...args)", [start, image_bytes(47, 31), "b" * 64])
+        expect(generate).to_have_text("테스트 생성")
+        page.wait_for_function("document.getElementById('test-result-image').naturalWidth === 47")
+        page.evaluate("generationMock.snapshot(null, [], 3)")
+        verify_test_detail_actions(page)
         assert not errors, errors
-        print("PASS: mocked multi-generation, stale preview, regeneration tab change, SSE disconnect and reconnect")
+        print("PASS: mocked multi-generation, invalid preview recovery, stale preview, regeneration tab change, SSE disconnect and reconnect")
     finally:
         context.close()
+
+
+def verify_test_detail_actions(page: Page) -> None:
+    """필터 외 결과 및 지연 상세 조작, 삭제 성공 후 조회 실패의 독립 검증."""
+    gallery = page.locator("#test-cache-gallery")
+    result = page.locator("#test-result-open")
+    expect(result).to_be_enabled()
+    page.locator("#test-cache-filter-favorite").click()
+    expect(gallery.locator("figure[data-test-image-id]")).to_have_count(1)
+    result.click()
+    dialog = page.locator("#test-image-dialog")
+    expect(dialog).to_be_visible()
+    expect(page.locator("#test-cache-filter-all")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#test-image-position")).not_to_have_text("—")
+    selected = page.locator("#test-image-preview")
+    original_url = selected.get_attribute("src")
+    assert "/test-cache/image/" + "b" * 64 in original_url
+    next_image = dialog.get_by_role("button", name="다음 이미지")
+    metadata = []
+    config = page.request.get(page.url.rstrip("/") + "/config").json()
+    response = {"available": True, "metadata": {"generation": config["generation"],
+                "prompt_settings": config["prompt"], "prompt": "restored fixture",
+                "char1": "", "char2": "", "char3": ""}}
+    metadata_pattern = "**/test-cache/image/" + "b" * 64 + "/metadata"
+    page.route(metadata_pattern, lambda route: metadata.append(route))
+    page.locator("#test-image-restore").click()
+    page.wait_for_function("document.getElementById('test-image-restore').disabled")
+    next_image.click()
+    expect(selected).not_to_have_attribute("src", original_url)
+    assert metadata
+    metadata.pop().fulfill(json=response)
+    expect(page.locator("#test-prompt")).to_have_value("restored fixture")
+    expect(dialog).to_be_visible()
+    expect(page.locator("#test-image-restore")).to_be_enabled()
+    page.unroute(metadata_pattern)
+    page.locator("#test-image-close").click()
+    # 실제 파일을 삭제하지 않고 삭제 응답과 목록 조회 실패를 지연 재현.
+    result.click()
+    expect(selected).to_have_attribute("src", original_url)
+    deletes = []
+    fail_status = [False]
+    delete_pattern = "**/test-cache/image/" + "b" * 64
+    def delay_delete(route):
+        if route.request.method == "DELETE":
+            deletes.append(route)
+        else:
+            route.continue_()
+    def status_route(route):
+        if fail_status[0]:
+            route.fulfill(status=503, json={"detail": "fixture unavailable"})
+        else:
+            route.continue_()
+    page.route(delete_pattern, delay_delete)
+    page.route("**/test-cache/status", status_route)
+    page.locator("#test-image-delete").click()
+    next_image.click()
+    expect(selected).not_to_have_attribute("src", original_url)
+    assert deletes
+    fail_status[0] = True
+    deletes.pop().fulfill(json={"deleted_count": 1})
+    expect(page.locator("#test-cache-action-status")).to_contain_text("목록 갱신 실패")
+    expect(page.locator("#test-cache-action-status")).to_have_class("status-warning")
+    expect(gallery.locator("figure[data-test-image-id='" + "b" * 64 + "']")).to_have_count(0)
+    expect(dialog).to_be_visible()
+    expect(page.locator("#test-cache-meter")).not_to_have_attribute("aria-valuenow", "0")
+    assert page.locator("#test-cache-meter").get_attribute("aria-valuenow") is None
+    page.locator("#test-image-close").click()
+    page.unroute(delete_pattern)
+    page.unroute("**/test-cache/status")
+    page.locator("#test-cache-refresh").click()
+    expect(result).to_be_enabled()
+    # 외부 삭제 목록 응답에서 상세창 경고와 조작 비활성 상태 검증.
+    result.click()
+    expect(dialog).to_be_visible()
+    def remove_selected(route):
+        data = route.fetch().json()
+        data["images"] = [image for image in data["images"] if image["id"] != "b" * 64]
+        route.fulfill(json=data)
+    page.route("**/test-cache/status", remove_selected)
+    page.evaluate("generationMock.snapshot(null, [], 4)")
+    expect(page.locator("#test-image-status")).to_have_text("캐시에 이미지가 없습니다.")
+    expect(page.locator("#test-image-status")).to_have_class("status-warning")
+    for action in ("restore", "delete", "favorite"):
+        expect(page.locator("#test-image-" + action)).to_be_disabled()
+    page.locator("#test-image-close").click()
+    page.unroute("**/test-cache/status")
+    print("PASS: result outside favorite filter, delayed restore/delete, failed refresh and external deletion")

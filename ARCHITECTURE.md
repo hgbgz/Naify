@@ -39,4 +39,6 @@ Gallery는 기존 슬롯을 유지하고 populateThumbnail으로 일반·테스�
 
 ImageViewer는 일반·테스트 상세의 순환 탐색, 포인터 제스처 및 이미지 전환 자원을 공통 관리. 각 Feature는 현재 필터·정렬 목록 및 선택 ID를 제공하고 최신 이미지가 준비된 후 상세 정보와 조작 대상을 함께 갱신.
 
-일반·테스트 이미지 생성 설정의 접기 요약은 fields.js의 syncGenerationSummary와 공통 generation-summary 스타일 사용. 기존 각 화면의 접기 상태 소유권과 반응형 정책 유지.
+일반·테스트 이미지 생성 설정의 접기 요약은 fields.js의 syncGenerationSummary와 공통 generation-summary 스타일 사용. 각 화면의 접기 상태 소유권 유지, 생성 설정은 모든 화면에서 접기 가능. 테스트 좁은 화면 초기 접힘 유지.
+
+일관성 후속 리뷰 반영: 공통 GENERATION_IDS, validGeneration, setFieldValue, collectGeneration 및 setGenerationExpanded 사용. 캐시 툴바는 단일 템플릿, 용량 문자열은 formatCacheUsage, 상태 심각도는 호출자가 명시. 일반·테스트 프리뷰의 Blob 디코딩과 객체 URL 소유권 이전은 decodeImageBlob으로 통합. 테스트 이미지 상세의 작업 대상과 선택 시점 분리, 삭제 성공 시 목록 즉시 반영, 외부 삭제 경고 및 필터 외 결과 열기 시 전체 목록으로 전환. 모의 브라우저 회귀와 실제 계산 스타일 비교 추가.
