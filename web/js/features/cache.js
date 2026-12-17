@@ -512,6 +512,7 @@ export function createCacheManager(hooks) {
         const imageId = image.id;
         if (cacheImageIndex.get(imageId)?.favorite || favorites.has(imageId)) return;
         if (!hooks.connected() || hooks.restarting() || clearingCache || deletingImages.has(imageId) || regeneratingImages.has(imageId) || hooks.queue().active?.id === imageId) return;
+        const previousImages = sortedCacheImages();
         deletingImages.add(imageId);
         syncRegenerationButtons();
         const status = getInput("cache-action-status");
@@ -520,11 +521,13 @@ export function createCacheManager(hooks) {
                 method: "DELETE", headers: { "X-Naify-Action": "delete-image" }
             });
             if (!response.ok) throw new Error(await getResponseError(response));
-            if (selectedCacheImage?.id === imageId) getInput("image-dialog").close();
+            const currentImages = sortedCacheImages();
+            cacheGalleryVersion += 1;
             setCacheImages(cacheImages.filter(entry => entry.id !== imageId));
             unavailableRegeneration.delete(imageId);
             regeneratedImageVersions.delete(imageId);
             renderVisibleCache();
+            viewer.afterDeletion(imageId, currentImages.some(entry => entry.id === imageId) ? currentImages : previousImages);
             const refreshed = await loadCacheGallery();
             if (refreshed === false) {
                 showTemporaryStatus(status, "이미지 삭제 완료 · 목록 갱신 실패", "warning");

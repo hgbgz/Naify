@@ -99,6 +99,29 @@ export class ImageViewer {
         if (current && current.id !== this.#hooks.selectedId()) this.#hooks.select(current, offset);
     }
 
+    /** 개별 삭제 완료 후 다음 이미지 우선, 마지막에서는 이전 이미지 선택. */
+    afterDeletion(id, previousImages) {
+        if (!this.#dialog.open || this.#hooks.selectedId() !== id) {
+            this.sync();
+            return;
+        }
+        const images = this.#hooks.images();
+        const index = previousImages.findIndex(image => image.id === id);
+        const remaining = new Map(images.map(image => [image.id, image]));
+        const pending = remaining.get(this.#pendingId);
+        const next = index < 0 ? null : previousImages.slice(index + 1).find(image => remaining.has(image.id));
+        const previous = index < 0 ? null : previousImages.slice(0, index).reverse().find(image => remaining.has(image.id));
+        const target = pending ?? remaining.get(next?.id) ?? remaining.get(previous?.id) ?? images[Math.min(Math.max(0, index), images.length - 1)];
+        if (!target) {
+            this.#dialog.close();
+            return;
+        }
+        const direction = target.id === previous?.id ? -1 : 1;
+        this.#navigationVersion += 1;
+        this.#pendingId = null;
+        this.#hooks.select(target, direction);
+    }
+
     /** 이미지 선택 변경 및 로딩 완료 시 짧은 방향 전환. */
     setImage(url, direction = 0) {
         if (url === this.#url && !this.#stage.hasAttribute("data-error")) return;

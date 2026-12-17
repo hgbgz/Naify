@@ -167,6 +167,7 @@ def verify_generation_ui(browser: Browser, origin: str) -> None:
         page.wait_for_function("document.getElementById('test-result-image').naturalWidth === 47")
         page.evaluate("generationMock.snapshot(null, [], 3)")
         verify_test_detail_actions(page)
+        verify_detail_deletion_navigation(page)
         assert not errors, errors
         print("PASS: mocked multi-generation, invalid preview recovery, stale preview, regeneration tab change, SSE disconnect and reconnect")
     finally:
@@ -258,3 +259,87 @@ def verify_test_detail_actions(page: Page) -> None:
     page.locator("#test-image-close").click()
     page.unroute("**/test-cache/status")
     print("PASS: result outside favorite filter, delayed restore/delete, failed refresh and external deletion")
+
+
+def verify_detail_deletion_navigation(page: Page) -> None:
+    """일반·테스트 상세의 다음·이전·마지막 삭제와 실패 시 선택 유지 검증."""
+    for tab, prefix, dialog_id, position_id, preview_id, delete_id, status_id, refresh_id, attr in (
+        ("cache", "cache", "image-dialog", "image-position", "image-dialog-preview", "image-delete",
+         "image-dialog-status", "refresh-cache", "data-image-id"),
+        ("test", "test-cache", "test-image-dialog", "test-image-position", "test-image-preview", "test-image-delete",
+         "test-image-status", "test-cache-refresh", "data-test-image-id"),
+    ):
+        origin = page.url.rstrip("/")
+        response = page.request.get(origin + "/" + prefix + "/status").json()
+        images = [dict(image, favorite=False) for image in response["images"] if not image.get("favorite")][:3]
+        assert len(images) == 3
+        # 정렬 순서 고정, 실제 이미지 파일에는 변경 없음.
+        for index, image in enumerate(images):
+            image["modified_at"] = 1000 - index
+        ids = [image["id"] for image in images]
+        failed = [True]
+
+        def status_route(route):
+            route.fulfill(json={**response, "images": images, "image_count": len(images),
+                                "cache_size": sum(image.get("size", 0) for image in images)})
+
+        def delete_route(route):
+            if route.request.method != "DELETE":
+                route.continue_()
+                return
+            if failed[0]:
+                route.fulfill(status=503, json={"detail": "fixture unavailable"})
+                return
+            image_id = route.request.url.rsplit("/", 1)[-1]
+            images[:] = [image for image in images if image["id"] != image_id]
+            route.fulfill(json={"deleted_count": 1})
+
+        status_pattern = "**/" + prefix + "/status"
+        delete_pattern = "**/" + prefix + "/image/*"
+        page.route(status_pattern, status_route)
+        page.route(delete_pattern, delete_route)
+        try:
+            page.locator("#tab-" + tab).click()
+            page.locator("#" + prefix + "-filter-all").click()
+            if tab == "cache":
+                page.locator("#cache-sort").select_option("newest")
+            page.locator("#" + refresh_id).click()
+            cards = page.locator("#" + prefix + "-gallery figure[" + attr + "]")
+            expect(cards).to_have_count(3)
+            expect(cards.first).to_have_attribute(attr, ids[0])
+            cards.first.scroll_into_view_if_needed()
+            open_thumbnail(cards.first)
+            dialog = page.locator("#" + dialog_id)
+            position = page.locator("#" + position_id)
+            preview = page.locator("#" + preview_id)
+            remove = page.locator("#" + delete_id)
+            expect(position).to_have_text("1 / 3")
+            original_url = preview.get_attribute("src")
+            expect(remove).to_be_enabled()
+            remove.click()
+            expect(page.locator("#" + status_id)).to_contain_text("삭제 결과 확인 실패")
+            expect(remove).to_be_enabled()
+            expect(dialog).to_be_visible()
+            expect(preview).to_have_attribute("src", original_url)
+            failed[0] = False
+            remove.click()
+            expect(position).to_have_text("1 / 2")
+            assert ids[1] in preview.get_attribute("src")
+            expect(dialog).to_be_visible()
+            dialog.get_by_role("button", name="다음 이미지").click()
+            expect(position).to_have_text("2 / 2")
+            assert ids[2] in preview.get_attribute("src")
+            expect(remove).to_be_enabled()
+            remove.click()
+            expect(position).to_have_text("1 / 1")
+            assert ids[1] in preview.get_attribute("src")
+            expect(dialog).to_be_visible()
+            expect(remove).to_be_enabled()
+            remove.click()
+            expect(dialog).not_to_be_visible()
+            expect(cards).to_have_count(0)
+        finally:
+            page.unroute(status_pattern)
+            page.unroute(delete_pattern)
+            page.locator("#" + refresh_id).click()
+    print("PASS: shared detail deletion next, previous, empty and failure navigation")

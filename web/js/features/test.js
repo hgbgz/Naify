@@ -510,17 +510,22 @@ export function createTestManager(hooks) {
         syncTestControls();
         const dialog = getInput("test-image-dialog");
         const version = testDetailVersion;
+        const previousImages = visibleTestImages();
         try {
             const response = await fetch(image === null ? "/test-cache?include_favorites=" + String(confirmed === "include-favorites") : "/test-cache/image/" + image.id, {
                 method: "DELETE", headers: {"X-Naify-Action": image === null ? "clear-test-cache" : "delete-test-image"}
             });
             if (!response.ok) throw new Error(await getResponseError(response));
             // 이전 목록 응답 무효화 및 확인된 삭제의 즉시 반영.
+            const currentImages = visibleTestImages();
             testCacheVersion += 1;
             setTestCacheImages(testCacheImages.filter(entry => image !== null ? entry.id !== image.id :
                 confirmed !== "include-favorites" && entry.favorite === true));
-            if (dialog.open && (image === null ? !testCacheImageIndex.has(testSelectedImage?.id) :
-                testSelectedImage?.id === image.id)) dialog.close();
+            if (image !== null) {
+                viewer.afterDeletion(image.id, currentImages.some(entry => entry.id === image.id) ? currentImages : previousImages);
+            } else if (dialog.open && !testCacheImageIndex.has(testSelectedImage?.id)) {
+                dialog.close();
+            }
             testCacheSize = null;
             updateTestCacheMeter();
             if (hooks.active()) renderTestCache();
