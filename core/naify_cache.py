@@ -1,5 +1,8 @@
 """WebP 캐시의 조회, 원자적 저장, 삭제 및 용량 제한."""
 
+import re
+from collections.abc import Iterator
+from pathlib import Path
 from threading import RLock
 from typing import TypedDict
 
@@ -31,6 +34,22 @@ class CacheStatus(TypedDict):
 
 # Worker 및 Manager의 동시 캐시 접근 보호.
 cache_lock = RLock()
+cache_revision = {False: 0, True: 0}
+
+
+def iter_cache_images(*, test: bool = False) -> Iterator[Path]:
+    """Naify의 SHA-256 파일명에 해당하는 일반 파일만 관리."""
+    directory = TEST_CACHE_DIR if test else CACHE_DIR
+    for path in directory.glob("*.webp"):
+        if re.fullmatch(r"[0-9a-f]{64}", path.stem) and not path.is_symlink() and path.is_file():
+            yield path
+
+
+def get_revisions() -> tuple[int, int]:
+    """일반·테스트 캐시 변경 번호 반환."""
+    with cache_lock:
+        revisions = cache_revision[False], cache_revision[True]
+    return revisions
 
 
 def get_image_from_cache(image_id: str, *, test: bool = False) -> bytes | None:
@@ -52,12 +71,13 @@ def save_image_to_cache(image_id: str, image_bytes: bytes, *, test: bool = False
         if test:
             image_path.parent.mkdir(parents=True, exist_ok=True)
         write_bytes_atomically(image_path, image_bytes)
+        cache_revision[test] += 1
 
 
 def get_cache_size(*, test: bool = False) -> int:
     """캐시 파일의 총 바이트 수 반환."""
     with cache_lock:
-        cache_size = sum(image.stat().st_size for image in (TEST_CACHE_DIR if test else CACHE_DIR).glob("*.webp"))
+        cache_size = sum(image.stat().st_size for image in iter_cache_images(test=test))
 
     return cache_size
 
@@ -66,7 +86,7 @@ def get_cache_status(*, test: bool = False) -> CacheStatus:
     """수정 시각 기준 최신순 캐시 목록 및 용량 반환."""
     with cache_lock:
         images: list[CacheImageInfo] = []
-        for image in (TEST_CACHE_DIR if test else CACHE_DIR).glob("*.webp"):
+        for image in iter_cache_images(test=test):
             image_stat = image.stat()
             images.append({
                 "id": image.stem,
@@ -97,6 +117,7 @@ def set_cache_favorite(image_id: str, favorite: bool, *, test: bool = False) -> 
                 write_bytes_atomically(marker, b"")
             else:
                 marker.unlink(missing_ok=True)
+            cache_revision[test] += 1
 
     return exists
 
@@ -115,6 +136,7 @@ def delete_image_from_cache(image_id: str, *, test: bool = False) -> bool:
             if image_path.with_suffix(".favorite").is_file():
                 raise FavoriteImageError(image_id)
             image_path.unlink()
+            cache_revision[test] += 1
             print_log(image_id, "Test cache deleted" if test else "Cache deleted")
 
     return deleted
@@ -124,11 +146,12 @@ def clear_cache(*, test: bool = False, include_favorites: bool = False) -> int:
     """전체 캐시 삭제 및 삭제된 이미지 수 반환."""
     with cache_lock:
         deleted_count = 0
-        for image in (TEST_CACHE_DIR if test else CACHE_DIR).glob("*.webp"):
+        for image in iter_cache_images(test=test):
             marker = image.with_suffix(".favorite")
             if marker.is_file() and not include_favorites:
                 continue
             image.unlink()
+            cache_revision[test] += 1
             marker.unlink(missing_ok=True)
             deleted_count += 1
 
@@ -141,7 +164,7 @@ def clear_cache(*, test: bool = False, include_favorites: bool = False) -> int:
 def trim_cache(cache_config: CacheConfig, *, test: bool = False) -> None:
     """용량 제한 초과 시 마지막 수정 시각이 오래된 이미지부터 삭제."""
     with cache_lock:
-        cache_images = [(image, image.stat()) for image in (TEST_CACHE_DIR if test else CACHE_DIR).glob("*.webp")]
+        cache_images = [(image, image.stat()) for image in iter_cache_images(test=test)]
         cache_images.sort(key=lambda entry: entry[1].st_mtime, reverse=True)
         cache_size = sum(stat.st_size for _, stat in cache_images)
         deleted_count = 0
@@ -153,6 +176,7 @@ def trim_cache(cache_config: CacheConfig, *, test: bool = False) -> None:
             if image.with_suffix(".favorite").is_file() or image == newest:
                 continue
             image.unlink()
+            cache_revision[test] += 1
             cache_size -= stat.st_size
             deleted_count += 1
 

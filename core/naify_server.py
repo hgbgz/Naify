@@ -24,6 +24,7 @@ MANAGER_PORT = 8001 if DEVELOPMENT_BUILD else 8000
 COMPACT_PORT = 80
 MANAGER_ORIGIN = f"http://{MANAGER_HOST}:{MANAGER_PORT}"
 MANAGER_DISCONNECT_GRACE = 0.8
+MANAGER_RECONNECT_GRACE = 8.0
 MANAGER_WATCH_INTERVAL = 0.1
 COMPACT_RETRY_INTERVAL = 3.0
 
@@ -83,11 +84,13 @@ async def watch_manager(app: fastapi.FastAPI) -> None:
     while not app.state.shutting_down:
         await asyncio.sleep(MANAGER_WATCH_INTERVAL)
         disconnected_at = app.state.manager_disconnected_at
+        grace = (MANAGER_DISCONNECT_GRACE if getattr(app.state, "manager_explicit_close", True)
+                 else MANAGER_RECONNECT_GRACE)
 
         if (
             not app.state.manager_streams
             and disconnected_at is not None
-            and time.monotonic() - disconnected_at >= MANAGER_DISCONNECT_GRACE
+            and time.monotonic() - disconnected_at >= grace
         ):
             if begin_shutdown(app, "Shutdown | Manager disconnected"):
                 return

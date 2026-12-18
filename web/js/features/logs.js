@@ -3,6 +3,14 @@ import { getInput } from "../core/utils.js";
 /** 로그 표시, 필터 및 재연결 중복 제거 상태의 소유자. */
 export function createLogs(hooks) {
     let lastRenderedId = 0;
+    let instance = null;
+    function setInstance(id) {
+        if (instance !== null && instance !== id) {
+            lastRenderedId = 0;
+            getInput("server-log-output").replaceChildren();
+        }
+        instance = id;
+    }
     /** 서버 로그 문자열 표시 및 재연결 중복 제거. */
     function renderServerLog(event) {
         const id = Number(event.lastEventId);
@@ -105,5 +113,5 @@ export function createLogs(hooks) {
         getInput("log-autoscroll").addEventListener("change", applyLogFilter);
         enableLogResize();
     }
-    return Object.freeze({bind, enter, receive: renderServerLog});
+    return Object.freeze({bind, enter, setInstance, receive: renderServerLog});
 }

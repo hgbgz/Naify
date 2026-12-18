@@ -181,7 +181,7 @@ class QueueSnapshotTests(unittest.TestCase):
         active = {"id": "active", "started_at": 100.0, "progress": 75}
         with patch.object(naify_image_fetcher, "generation_request_queue", queue), \
                 patch.object(naify_image_fetcher, "active_generation", active), \
-                patch.object(naify_image_fetcher, "cache_revision", 3):
+                patch.object(main.naify_cache, "get_revisions", return_value=(3, 4)):
             snapshot = naify_image_fetcher.get_queue_snapshot()
 
         self.assertEqual(snapshot["active"], active)

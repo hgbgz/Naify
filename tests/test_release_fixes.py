@@ -71,7 +71,7 @@ class ReleaseFixTests(unittest.TestCase):
         self.assertEqual(caught.exception.status_code, 403)
 
     def test_config_endpoint_prioritizes_last_edited_dimension(self) -> None:
-        request = SimpleNamespace(headers={"origin": "http://127.0.0.1:8000", "x-naify-resolution-priority": "height"})
+        request = SimpleNamespace(headers={"origin": "http://127.0.0.1:8000", "if-match": main.config_etag(), "x-naify-resolution-priority": "height"})
         original = main.naify_config
         original_store = main.naify_preset_store
         try:
@@ -114,7 +114,7 @@ class ReleaseFixTests(unittest.TestCase):
                 main.activate_preset("quality", request)
                 modified = main.naify_config.model_copy(deep=True)
                 modified.generation.steps = 45
-                main.update_config(modified, SimpleNamespace(headers={"origin": "http://127.0.0.1:8000"}))
+                main.update_config(modified, SimpleNamespace(headers={"if-match": main.config_etag(), "origin": "http://127.0.0.1:8000"}))
                 main.activate_preset("default", request)
                 self.assertEqual(main.naify_config.generation.steps, 28)
                 main.rename_preset("quality", main.PresetName(name="detailed"), request)

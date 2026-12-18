@@ -33,7 +33,7 @@ jobs:
             $version = "v1.4.0"
           }
           $channel = "development"
-          if ($env:GITHUB_REF -eq "refs/heads/main" -and $subject -match '^Release (v[0-9]+\.[0-9]+\.[0-9]+)$') {
+          if ($env:GITHUB_REF -eq "refs/heads/main" -and $subject -cmatch '^Release (v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))$') {
             $version = $Matches[1]
             $channel = "stable"
           }
@@ -123,6 +123,10 @@ jobs:
           if ($LASTEXITCODE -eq 0) { throw "Stable release already exists; never overwrite published stable builds." }
           $size = (Get-Item dist/Naify.exe).Length
           $hash = (Get-FileHash dist/Naify.exe -Algorithm SHA256).Hash.ToLowerInvariant()
-          $notes = "Naify $tag. Stable Windows build. Added independent favorites filters and image counts for both generated and test cache galleries, with immediate refresh on favorite changes and a simplified cache toolbar. Existing deletion protection is preserved. Regression, browser and packaged updater integration tests passed.`n`nNaify-Update: $env:GITHUB_RUN_NUMBER $env:GITHUB_SHA $size $hash"
+          $history = Get-Content CHANGELOG.md -Raw -Encoding utf8
+          $section = [regex]::Match($history, '(?ms)^## ' + [regex]::Escape($tag) + '[ \t]*\r?\n(.*?)(?=^## |\z)')
+          $body = $section.Groups[1].Value.Trim()
+          if (-not $body -or $body -match '(?m)^Naify-Update:') { throw "Missing or invalid release notes for $tag" }
+          $notes = "$body`n`nNaify-Update: $env:GITHUB_RUN_NUMBER $env:GITHUB_SHA $size $hash"
           gh release create $tag dist/Naify.exe --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Naify $tag" --notes $notes --latest
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -31,8 +31,8 @@ class GenerationFailureTests(unittest.TestCase):
         self.image_id = "a" * 64
         self.source = make_webp()
         self.config = naify_config.NaifyConfig()
-        self.original_revision = fetcher.cache_revision
-        self.addCleanup(setattr, fetcher, "cache_revision", self.original_revision)
+        self.original_revision = naify_cache.cache_revision[False]
+        self.addCleanup(naify_cache.cache_revision.__setitem__, False, self.original_revision)
 
     def make_request(self, regenerate: bool = False) -> fetcher.GenerationRequest:
         """일반 생성 또는 강제 재생성 요청 구성."""
@@ -63,7 +63,7 @@ class GenerationFailureTests(unittest.TestCase):
 
         self.assertEqual(result, self.source)
         save.assert_not_called()
-        self.assertEqual(fetcher.cache_revision, self.original_revision)
+        self.assertEqual(naify_cache.cache_revision[False], self.original_revision)
 
     def test_normal_generation_survives_cache_save_failure(self) -> None:
         with patch.object(fetcher, "get_image_from_cache", return_value=None), \
@@ -77,7 +77,7 @@ class GenerationFailureTests(unittest.TestCase):
             self.assertEqual(image.format, "WEBP")
 
         trim.assert_not_called()
-        self.assertEqual(fetcher.cache_revision, self.original_revision)
+        self.assertEqual(naify_cache.cache_revision[False], self.original_revision)
 
     def test_regeneration_save_failure_preserves_previous_file(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -115,7 +115,7 @@ class GenerationFailureTests(unittest.TestCase):
 
             self.assertEqual((root / f"{self.image_id}.webp").read_bytes(), result)
 
-        self.assertEqual(fetcher.cache_revision, self.original_revision + 1)
+        self.assertEqual(naify_cache.cache_revision[False], self.original_revision + 1)
         self.assertIsNone(fetcher.active_generation)
 
 
@@ -143,7 +143,7 @@ class StorageFailureTests(unittest.TestCase):
 
         with patch.object(main, "save_config_store") as save, \
                 patch.object(naify_cache, "trim_cache", side_effect=PermissionError("denied")):
-            main.update_config(config, SimpleNamespace(headers={"origin": "http://127.0.0.1:8000"}))
+            main.update_config(config, SimpleNamespace(headers={"if-match": main.config_etag(), "origin": "http://127.0.0.1:8000"}))
 
         save.assert_called_once()
         self.assertEqual(main.naify_config.generation.steps, 33)

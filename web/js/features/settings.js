@@ -28,6 +28,8 @@ export async function presetRequest(url, method, body = null) {
 /** 설정 스냅샷, 프리셋 전환 및 저장 트랜잭션의 단일 소유자. */
 export class SettingsManager {
     #savedFields = null;
+    #etag = null;
+    #reloadNeeded = false;
     #savedCacheLimit = null;
     #savedTestQuality = 90;
     #savedDimension = "height";
@@ -75,6 +77,8 @@ export class SettingsManager {
         getInput("revert-settings").addEventListener("click", () => this.revert());
         getInput("reload-settings").addEventListener("click", async () => {
             if (this.busy) return;
+            if (this.countChangedFields() && !await askAction("설정 다시 불러오기",
+                "편집 중인 변경 사항을 버리고 서버 설정을 불러올까요?", {confirm: "불러오기"})) return;
             this.setBusy(true);
             try { await this.refresh(); } finally { this.setBusy(false); }
         });
@@ -101,14 +105,15 @@ export class SettingsManager {
         const available = this.#settingsReady && !this.#settingsBusy;
         getInput("save-button").disabled = !available || count === 0;
         getInput("revert-settings").disabled = !available || count === 0;
-        getInput("reload-settings").hidden = this.#settingsReady || this.#settingsBusy;
+        getInput("reload-settings").hidden = (this.#settingsReady && !this.#reloadNeeded) || this.#settingsBusy;
+        getInput("reload-settings").textContent = this.#reloadNeeded ? "다시 불러오기" : "다시 연결";
         getInput("dirty-status").textContent = this.#settingsBusy ? "설정 동기화 중..."
             : !this.#settingsReady ? "설정 동기화 필요"
             : count ? `저장되지 않은 변경 사항 ${count}개` : "모든 설정 저장됨";
         const bar = getInput("save-button").closest(".save-actions");
         bar.classList.toggle("dirty", count > 0);
         bar.hidden = this.#hooks.isTestTab() ||
-            (this.#settingsReady && !this.#settingsBusy && count === 0 && !getInput("save-status").textContent);
+            (!this.#reloadNeeded && this.#settingsReady && !this.#settingsBusy && count === 0 && !getInput("save-status").textContent);
         this.#updateSaveSpace();
     }
     
@@ -232,9 +237,10 @@ export class SettingsManager {
             const refreshed = await this.refresh();
             this.#hooks.showStatus(status, refreshed ? `활성 프리셋: ${this.#activePreset}` : "프리셋 작업 완료 · 설정 동기화 실패", refreshed ? "success" : "warning");
         } catch (error) {
-            const refreshed = await this.refresh();
+            select.value = this.#activePreset;
+            this.#reloadNeeded = true;
             const prefix = committed ? "프리셋 일부 작업 완료" : "프리셋 작업 확인 실패";
-            this.#hooks.showStatus(status, `${prefix}: ${error.message}${refreshed ? "" : " · 설정 동기화 실패"}`, committed ? "warning" : "error", 7000);
+            this.#hooks.showStatus(status, `${prefix}: ${error.message} · 편집 내용 유지`, committed ? "warning" : "error", 7000);
         } finally {
             this.setBusy(false);
         }
@@ -251,6 +257,10 @@ export class SettingsManager {
             const response = await fetch("/config");
             if (!response.ok) {
                 throw new Error(`설정 조회 실패: HTTP ${response.status}`);
+            }
+            const etag = response.headers.get("ETag");
+            if (!etag || decodeURIComponent(response.headers.get("X-Naify-Preset") ?? "") !== this.#activePreset) {
+                throw new Error("활성 프리셋 변경 감지");
             }
             const config = await response.json();
             const fields = [
@@ -275,6 +285,8 @@ export class SettingsManager {
             getInput("webp_quality").value = config.cache.webp_quality;
             this.#savedTestQuality = config.cache.test_webp_quality;
             for (const id of SETTING_IDS) getInput(id).removeAttribute("aria-invalid");
+            this.#etag = etag;
+            this.#reloadNeeded = false;
             this.#savedFields = Object.fromEntries(SETTING_IDS.map(id => [id, getInput(id).value]));
             this.#savedCacheLimit = config.cache.max_cache_size;
             this.#savedDimension = this.#lastEditedDimension;
@@ -374,12 +386,14 @@ export class SettingsManager {
                 method: "PUT",
                 headers: {
                     "Content-Type": "application/json",
+                    "If-Match": this.#etag,
                     "X-Naify-Resolution-Priority": this.#lastEditedDimension
                 },
                 body: JSON.stringify(config)
             });
     
             if (!response.ok) {
+                if (response.status === 409) this.#reloadNeeded = true;
                 const message = await getResponseError(response);
                 this.#hooks.showStatus(statusElement, `설정 저장 실패: ${message}`, "error", 7000);
                 return;
@@ -391,9 +405,8 @@ export class SettingsManager {
             await this.#hooks.refreshCache();
         } catch (error) {
             // 응답 유실 시 저장 여부의 임의 판단 및 자동 재요청 방지.
-            this.#settingsReady = false;
-            await this.refresh();
-            this.#hooks.showStatus(statusElement, "설정 저장 결과를 확인하지 못했습니다.", "warning", 7000);
+            this.#reloadNeeded = true;
+            this.#hooks.showStatus(statusElement, "저장 결과 미확인 · 편집 내용 유지. 다시 불러오기로 확인하세요.", "warning", 7000);
             console.error("[Naify] 설정 저장 실패:", error);
         } finally {
             this.setBusy(false);

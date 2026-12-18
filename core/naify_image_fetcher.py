@@ -56,12 +56,12 @@ class QueueSnapshot(TypedDict):
     waiting: list[str]
     count: int
     cache_revision: int
+    test_cache_revision: int
 
 
 generation_request_queue: Queue[GenerationRequest | None] = Queue()
 queue_state_lock = threading.Lock()
 active_generation: ActiveGeneration | None = None
-cache_revision = 0
 preview_revision = 0
 latest_preview: tuple[bytes, str] | None = None
 
@@ -73,6 +73,7 @@ WORKER_CHECK_INTERVAL = 1.0
 
 def get_queue_snapshot() -> QueueSnapshot:
     """실제 대기열과 활성 생성 작업의 표시용 스냅샷 반환."""
+    normal_revision, test_revision = naify_cache.get_revisions()
     with queue_state_lock:
         with generation_request_queue.mutex:
             waiting = [
@@ -85,7 +86,8 @@ def get_queue_snapshot() -> QueueSnapshot:
             "active": active_generation.copy() if active_generation is not None else None,
             "waiting": waiting,
             "count": len(waiting),
-            "cache_revision": cache_revision
+            "cache_revision": normal_revision,
+            "test_cache_revision": test_revision
         }
 
     return snapshot
@@ -233,7 +235,7 @@ def process_generation_request(
     Returns:
         캐시에서 찾거나 새로 생성한 WebP 이미지 바이트.
     """
-    global active_generation, cache_revision, latest_preview
+    global active_generation, latest_preview
 
     image_id = request.image_id
     config = request.config
@@ -315,9 +317,6 @@ def process_generation_request(
                 trim_current_cache()
         except OSError as exc:
             print_log(image_id, f"Warning | cache trim failed | {type(exc).__name__}")
-        finally:
-            with queue_state_lock:
-                cache_revision += 1
 
         elapsed = time.perf_counter() - started_at
 

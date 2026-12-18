@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 from typing import Any, Literal, Self
+from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -148,6 +149,18 @@ class NaifyConfigStore(BaseModel):
         """이전 단일 설정 파일의 기본 프리셋 구조 변환."""
         migrated_config = value
         if isinstance(value, dict) and "presets" not in value:
+            # 명시적인 구형 구조만 변환. 불명확한 파일의 기본값 덮어쓰기 방지.
+            groups = {
+                "generation": set(GenerationConfig.model_fields) | {"seed"},
+                "prompt": set(GenerationPrompt.model_fields),
+                "cache": set(CacheConfig.model_fields) | {"max_images"},
+            }
+            recognized = any(
+                isinstance(value.get(key), dict) and fields.intersection(value[key])
+                for key, fields in groups.items()
+            )
+            if value and (not recognized or set(value).difference(groups)):
+                raise ValueError("Unrecognized legacy configuration")
             migrated_config = {
                 "active_preset": "default",
                 "presets": {"default": {
@@ -213,12 +226,19 @@ def load_config_store() -> NaifyConfigStore:
         save_config_store(store)
         return store
 
-    with open(CONFIG_PATH, "r", encoding="utf-8") as json_file:
-        raw = json_file.read()
-    raw_data = json.loads(raw)
+    original = CONFIG_PATH.read_bytes()
+    raw_data = json.loads(original.decode("utf-8-sig"))
+    if not isinstance(raw_data, dict) or not raw_data:
+        raise ValueError("Missing configuration")
+    if "presets" in raw_data and "active_preset" not in raw_data:
+        raise ValueError("Missing active preset")
     store = NaifyConfigStore.model_validate(raw_data)
     if "presets" not in raw_data or "max_images" in raw_data.get("cache", {}):
-        # 이전 이미지 개수 제한 설정 제거.
+        # 검증 후 원본 보존. 백업 실패 시 변환 중단.
+        backup = CONFIG_PATH.with_suffix(".json.bak")
+        if backup.exists() and backup.read_bytes() != original:
+            backup = CONFIG_PATH.with_suffix(f".{uuid4().hex}.json.bak")
+        write_bytes_atomically(backup, original)
         save_config_store(store)
     return store
 

@@ -32,6 +32,10 @@ MOCK = """
     window.generationMock = {
         get ready() { return !!stream; },
         open() { stream.readyState = 1; stream.onopen?.(new Event("open")); },
+        log(instance, lastEventId, message) {
+            stream.dispatchEvent(new MessageEvent("instance", {data: instance}));
+            stream.onmessage(new MessageEvent("message", {data: JSON.stringify(message), lastEventId}));
+        },
         disconnect() { stream.readyState = 0; stream.onerror?.(new Event("error")); },
         snapshot(active, waiting = [], revision = 0) {
             stream.dispatchEvent(new MessageEvent("queue", {data: JSON.stringify({
@@ -86,6 +90,12 @@ def verify_generation_ui(browser: Browser, origin: str) -> None:
         page.evaluate("generationMock.open(); generationMock.snapshot(null)")
         # 튜토리얼 조회 완료 후 기존 서버에서 기록된 방문 상태 사용.
         expect(page.locator("#tutorial-dialog")).not_to_be_visible()
+        page.evaluate("""generationMock.log("one", "90", "old");
+            generationMock.log("one", "90", "duplicate")""")
+        output = page.locator("#server-log-output")
+        expect(output).to_have_text("old")
+        page.evaluate('generationMock.log("two", "1", "new")')
+        expect(output).to_have_text("new")
         page.locator("#tab-test").click()
         generate = page.locator("#test-generate")
         expect(generate).to_be_enabled()

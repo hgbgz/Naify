@@ -6,7 +6,7 @@
 
 Python 3.13, FastAPI, Uvicorn, httpx, Pydantic, HTML, CSS, JavaScript 사용. Windows 공식 지원, Termux 비공식 지원.
 
-개발 기준은 `regression-check`, 정식 배포 기준은 `main`이다. 개발 소스의 dev 표시는 실제 Git 브랜치 이름 `regression-check`로 판별된다.
+개발 기준은 `regression-check`, 정식 배포 기준은 `main`이다. 개발 EXE는 8001번과 Naify-dev 폴더, 정식 EXE와 소스는 8000번과 Naify 폴더를 사용한다. 개발 소스의 dev 표시는 실제 Git 브랜치 이름 `regression-check`로 판별된다.
 
 ```cmd
 git clone https://github.com/hgbgz/Naify.git
@@ -29,7 +29,7 @@ python main.py
 - `core/naify_config.py`: 설정 모델과 프리셋
 - `core/naify_cache.py`, `naify_image_optimizer.py`, `naify_regeneration.py`: 캐시, 압축 및 재생성 정보
 - `core/naify_paths.py`: 데이터 및 리소스 경로
-- `core/naify_updater.py`: Windows 개발 빌드 확인 및 검증 교체
+- `core/naify_updater.py`: Windows 정식·개발 빌드 확인 및 검증 교체
 - `web/`: HTML Template, 역할별 CSS, JavaScript ES Modules 기반 Manager. [ARCHITECTURE.md](ARCHITECTURE.md) 참조.
 
 ## 테스트
@@ -60,11 +60,16 @@ python -m PyInstaller --onefile --windowed --add-data "web;web" --name Naify mai
 
 결과는 dist/Naify.exe이다. 직접 빌드한 EXE에는 공식 자동 업데이트가 적용되지 않는다.
 
+## 설정·데이터 회귀 검사
+
+설정 저장 클라이언트는 GET /config에서 받은 ETag를 PUT /config의 If-Match로 전달한다. 409 발생 시 자동 재시도하지 않는다. 임시 폴더에서 다중 편집, 구형 설정 백업, 캐시 외부 파일 보존, 연결 복구를 검사한다. 브라우저 테스트에서는 저장 통신 실패와 서버 교체 후 로그 표시도 확인한다.
+
 ## CI 및 배포
 
 현재 [Windows EXE 워크플로](.github/workflows/windows-exe.yml)는 main, regression-check, feature/favorite-filter의 push 및 수동 실행을 지원한다.
 
 - regression-check: 개발 EXE Naify-dev.exe, 현재 빌드 버전 v1.4.0, dev-regression-<7자리 커밋 해시> 사전 릴리스.
+- 정식 준비 시 [CHANGELOG.md](CHANGELOG.md)에 해당 버전의 `## vX.Y.Z` 절을 작성한다. 워크플로가 본문 아래에 업데이트 검증 정보를 추가한다. 내용이 없거나 중복된 업데이트 정보가 있으면 게시를 중단한다.
 - main: 커밋 제목이 정확히 Release vX.Y.Z 형식일 때만 정식 Naify.exe 및 정식 릴리스 게시. 일반 main push는 정식 릴리스를 게시하지 않으며 현재 워크플로상 개발 릴리스 게시 대상도 아니다.
 - feature/favorite-filter: CI 빌드 대상, 릴리스 게시 대상 아님.
 - 전체 단위 회귀 테스트, 데스크톱·모바일 Chromium 스모크 테스트 및 본체 EXE 빌드 수행. EXE 업데이트 통합 테스트는 정식 빌드에서 항상 실행하고, 개발 push에서는 변경 파일이 web/ 또는 README.md에만 해당하면 생략 가능.

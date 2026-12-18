@@ -352,6 +352,29 @@ def run() -> None:
                     assert not errors, errors
                     if os.name == "nt":
                         verify_generation_ui(browser, ORIGIN)
+                    # 두 탭의 동시 편집 및 저장 요청 유실 시 초안 보존 검증.
+                    first, second = desktop.new_page(), desktop.new_page()
+                    for editor in (first, second):
+                        editor.goto(ORIGIN)
+                        expect(editor.locator("#base_prompt")).to_be_enabled()
+                    first.locator("#base_prompt").fill("draft A")
+                    second.locator("#base_prompt").fill("draft B")
+                    second.route("**/config", lambda route: route.abort())
+                    second.locator("#save-button").click()
+                    expect(second.locator("#save-status")).to_contain_text("편집 내용 유지")
+                    expect(second.locator("#base_prompt")).to_have_value("draft B")
+                    second.unroute("**/config")
+                    first.locator("#save-button").click()
+                    expect(first.locator("#save-status")).to_contain_text("저장 완료")
+                    second.locator("#save-button").click()
+                    expect(second.locator("#save-status")).to_contain_text("설정이 변경")
+                    expect(second.locator("#base_prompt")).to_have_value("draft B")
+                    assert client.get(ORIGIN + "/config").json()["prompt"]["base_prompt"] == "draft A"
+                    second.locator("#reload-settings").click()
+                    second.locator("#action-confirm").click()
+                    expect(second.locator("#base_prompt")).to_have_value("draft A")
+                    first.close()
+                    second.close()
                     mobile.close()
                     desktop.close()
                     browser.close()

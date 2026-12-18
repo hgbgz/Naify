@@ -32,9 +32,9 @@ const queue = createQueue({
         test.syncProgress();
         if (reconnected) cache.syncControls();
     },
-    onCacheChanged: () => {
-        cache.refresh();
-        if (dashboard.activeTab === "test") test.refresh();
+    onCacheChanged: (normalChanged, testChanged) => {
+        if (normalChanged) cache.refresh();
+        if (testChanged && dashboard.activeTab === "test") test.refresh();
     },
     onDisconnect: () => {
         test.disconnect();
@@ -64,6 +64,7 @@ const connection = new Connection({
             settings.refresh().finally(() => settings.setBusy(false));
         }
     },
+    onInstance: logs.setInstance,
     onLog: event => logs.receive(event), onQueue: event => queue.receive(event),
     onDisconnect: () => queue.disconnect(),
     onPageHide: () => { queue.stopTimer(); serverStatus.stop(); },

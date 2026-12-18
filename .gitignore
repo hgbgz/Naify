@@ -31,3 +31,5 @@ update.log
 update-helper.log
 startup-error.log
 build-info.json
+
+config*.json.bak

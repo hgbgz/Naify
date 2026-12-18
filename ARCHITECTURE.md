@@ -1,7 +1,7 @@
 # Naify Manager Architecture
 
 ## 계약
-백엔드 Python, HTTP/SSE 계약, 데이터 형식 유지. Vanilla JS ES Modules와 HTML Template 사용. 기존 regression-check에서 단계별 검증, 최종 목표 v1.4.0 dev. 미완료 단계의 개발 EXE 배포 금지.
+FastAPI와 Vanilla JS ES Modules, HTML Template 사용. 배포와 검증 절차는 [기여 안내](CONTRIBUTING.md) 참조.
 
 ## 계층
 - manager.js: 의존성 조립 및 초기화 전용.
@@ -28,10 +28,15 @@ Connection은 SSE 연결·타임아웃·페이지 생명주기만 관리하고 D
 ## 레거시 정리 및 빌드 자산
 동적 이미지 버튼과 즐겨찾기 버튼도 공통 생성기를 사용한다. 설정 저장 단축키는 SettingsManager 소유. 프론트엔드 구성 요소에서 직접 fetch 호출 금지. 빌드 시 scripts/stamp_manager_assets.py로 HTML과 ES 모듈 참조에 동일한 내용 기반 버전을 반영한다. 소스 실행은 기존 정적 파일 제공 및 HTTP 재검증 사용.
 
-## 검증 현황
-기준 a5be179 빌드 #17 성공. 빌드 #24에서 Python 회귀 137개, Chromium, 24개 화면 캡처, EXE 빌드와 패키징 업데이트 검증 통과. 6개 해상도 4개 탭 화면 검토 및 320px 탭 문구 줄바꿈 개선 확인. 최종 v1.4.0 개발 빌드에서는 교체·재실행된 실제 EXE의 Manager 초기화, 저장 설정 보존, 네 탭 전환, 자산 응답 및 동일 리비전까지 추가 검사. 백엔드 diff 없음. 리팩토링 전 기준 화면의 픽셀 비교와 실제 NovelAI 생성 검증은 미실시. 최종 빌드 및 게시 성공 여부는 Actions 결과로 확인.
+## 동시 편집과 연결 복구
 
-## 최종 리뷰 반영
+- GET /config의 ETag는 활성 프리셋 이름과 저장된 설정 전체를 반영한다. X-Naify-Preset은 URL 인코딩한 이름이며 목록과의 일치 여부를 확인한다. PUT /config는 같은 잠금 안에서 If-Match를 비교하고 저장한다. 누락 또는 불일치 시 409로 거부한다.
+- SettingsManager는 충돌과 응답 유실 시 화면의 초안을 유지한다. 서버 설정을 다시 불러오기 전 사용자 확인을 받는다.
+- SSE의 instance 이벤트가 로그보다 먼저 서버 인스턴스를 알린다. Logs는 인스턴스가 바뀔 때만 중복 제거 기준을 초기화한다. 마지막 탭의 종료 신호는 0.8초, 예기치 않은 연결 단절은 8초의 유예 시간을 사용한다.
+- 일반·테스트 캐시의 변경 번호는 캐시 잠금 안에서 갱신한다. Queue가 cache_revision과 test_cache_revision을 비교해 필요한 목록만 갱신한다.
+
+## 컴포넌트별 상태
+
 Queue 스냅샷은 수신 시 한 번 동결하고 동일한 읽기 전용 참조 제공. 프레임은 상태 없는 마운트 함수와 공통 헤더 변형. 아이콘 이름 오류는 즉시 검출.
 Gallery는 기존 슬롯을 유지하고 populateThumbnail으로 일반·테스트 썸네일 구성. live-preview는 일반 생성 카드 및 프리뷰 자원, test-result는 테스트 결과 자원을 독립 소유.
 

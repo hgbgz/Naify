@@ -12,7 +12,7 @@ from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 from typing import Any
-from urllib.parse import unquote_plus
+from urllib.parse import quote, unquote_plus
 from uuid import UUID, uuid4
 from hashlib import sha256
 
@@ -132,6 +132,7 @@ app.add_middleware(
 
 
 # 파일 접근은 lifespan에서 수행하고 import 시 메모리 기본값만 구성.
+SERVER_INSTANCE = uuid4().hex
 config_lock = threading.RLock()
 naify_preset_store = NaifyConfigStore()
 naify_config: NaifyConfig = naify_preset_store.active_config()
@@ -257,12 +258,13 @@ def get_server_status() -> dict[str, Any]:
     return response
 
 
-def disconnect_manager(app: fastapi.FastAPI, tab: UUID, connection: object) -> None:
+def disconnect_manager(app: fastapi.FastAPI, tab: UUID, connection: object, *, explicit: bool = False) -> None:
     """오래된 스트림의 종료가 새 연결까지 제거하지 않도록 한다."""
     if app.state.manager_streams.get(tab) is not connection:
         return
     del app.state.manager_streams[tab]
     if not app.state.manager_streams:
+        app.state.manager_explicit_close = explicit
         app.state.manager_disconnected_at = time.monotonic()
 
 
@@ -271,7 +273,7 @@ async def manager_closed(request: Request, tab: UUID) -> fastapi.Response:
     verify_manager_request(request)
     connection = request.app.state.manager_streams.get(tab)
     if connection is not None:
-        disconnect_manager(request.app, tab, connection)
+        disconnect_manager(request.app, tab, connection, explicit=True)
     return fastapi.Response(status_code=204)
 
 
@@ -298,12 +300,14 @@ async def stream_logs(request: Request, tab: UUID | None = None) -> StreamingRes
                 if app.state.shutting_down:
                     break
 
+                if previous_snapshot is None:
+                    yield f"event: instance\ndata: {SERVER_INSTANCE}\n\n"
                 for log_id, log in new_logs:
                     last_seen_id = log_id
                     yield f"id: {log_id}\ndata: {json.dumps(log, ensure_ascii=False)}\n\n"
 
                 # 로그 문자열과 대기열 표시의 의존성 제거.
-                snapshot = naify_image_fetcher.get_queue_snapshot()
+                snapshot = await asyncio.to_thread(naify_image_fetcher.get_queue_snapshot)
                 if snapshot != previous_snapshot:
                     previous_snapshot = snapshot
                     yield f"event: queue\ndata: {json.dumps(snapshot)}\n\n"
@@ -322,10 +326,20 @@ async def stream_logs(request: Request, tab: UUID | None = None) -> StreamingRes
     return log_stream
 
 
+def config_etag() -> str:
+    """설정 잠금 안에서 활성 프리셋 및 공유 캐시 설정의 버전 계산."""
+    content = naify_preset_store.active_preset + "\0" + naify_config.model_dump_json()
+    tag = '"' + sha256(content.encode()).hexdigest() + '"'
+    return tag
+
+
 @app.get("/config")
-def get_config() -> NaifyConfig:
+def get_config(response: fastapi.Response) -> NaifyConfig:
     """현재 활성 설정의 복사본 반환."""
     with config_lock:
+        response.headers["ETag"] = config_etag()
+        response.headers["X-Naify-Preset"] = quote(naify_preset_store.active_preset, safe="")
+        response.headers["Cache-Control"] = "no-store"
         config = naify_config.model_copy(deep=True)
 
     return config
@@ -338,6 +352,8 @@ def update_config(config: NaifyConfig, request: Request) -> None:
     preferred = request.headers.get("x-naify-resolution-priority", "height")
     config.generation.fit_resolution("width" if preferred == "width" else "height")
     with config_lock:
+        if request.headers.get("if-match") != config_etag():
+            raise fastapi.HTTPException(status_code=409, detail="설정이 변경되었습니다. 편집 내용을 보존했습니다.")
         updated_store = naify_preset_store.model_copy(deep=True)
         updated_store.update_active(config)
         commit_presets(updated_store)

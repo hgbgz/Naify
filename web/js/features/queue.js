@@ -174,12 +174,17 @@ export function createQueue(hooks) {
     
         const finished = previousActive !== null && (snapshot.active === null ||
             previousActive.id !== snapshot.active.id || previousActive.started_at !== snapshot.active.started_at);
-        if (finished || (lastCacheRevision !== null && snapshot.cache_revision !== lastCacheRevision)) {
-            hooks.onCacheChanged();
-        }
+        const testRevision = snapshot.test_cache_revision ?? snapshot.cache_revision;
+        const normalChanged = (finished && !previousActive.test_token) ||
+            (lastCacheRevision !== null && snapshot.cache_revision !== lastCacheRevision);
+        const testChanged = (finished && !!previousActive.test_token) ||
+            (lastTestRevision !== null && testRevision !== lastTestRevision);
+        if (normalChanged || testChanged) hooks.onCacheChanged(normalChanged, testChanged);
+        lastTestRevision = testRevision;
         lastCacheRevision = snapshot.cache_revision;
     }
     let lastCacheRevision = null;
+    let lastTestRevision = null;
     let timer = null;
     function disconnect() {
         queueConnected = false;

@@ -30,6 +30,9 @@ export class Connection {
             this.#hooks.onStatus("open");
             this.#hooks.onOpen();
         };
+        stream.addEventListener("instance", event => {
+            if (this.#stream === stream) this.#hooks.onInstance(event.data);
+        });
         stream.onmessage = event => {
             if (this.#stream === stream) this.#hooks.onLog(event);
         };

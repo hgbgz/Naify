@@ -137,8 +137,9 @@ def run(source: Path, destination: Path) -> None:
                 response = client.get(ORIGIN + "/update", timeout=10)
                 response.raise_for_status()
                 assert response.json()["available"] is True, response.text
+                tag = client.get(ORIGIN + "/config").headers["etag"]
                 initial["generation"]["steps"] = 31
-                response = client.put(ORIGIN + "/config", json=initial, headers={"Origin": ORIGIN})
+                response = client.put(ORIGIN + "/config", json=initial, headers={"Origin": ORIGIN, "If-Match": tag})
                 response.raise_for_status()
                 response = client.post(ORIGIN + "/update/install", headers=HEADERS, timeout=60)
                 response.raise_for_status()
