@@ -1,6 +1,7 @@
 """Manager 자동 종료, 재연결 및 대기열 상태 검증."""
 
 import asyncio
+import os
 import signal
 import threading
 import time
@@ -18,6 +19,34 @@ from core.naify_config import NaifyConfig, NaifySecrets
 
 
 class ManagerLifecycleTests(unittest.IsolatedAsyncioTestCase):
+    def test_mobile_detection(self) -> None:
+        for platform, env, expected in (
+            ("android", {}, True), ("ios", {}, True),
+            ("linux", {"TERMUX_VERSION": "0.119"}, True),
+            ("linux", {"PREFIX": "/data/data/com.termux/files/usr"}, True),
+            ("win32", {}, False), ("darwin", {}, False)
+        ):
+            with self.subTest(platform=platform, env=env), patch.dict(os.environ, env, clear=True), \
+                    patch.object(naify_server.sys, "platform", platform):
+                self.assertEqual(naify_server.is_mobile_runtime(), expected)
+
+    async def test_mobile_stays_alive_after_last_tab_and_allows_shutdown(self) -> None:
+        for explicit in (True, False):
+            tab, stream = uuid4(), object()
+            state = SimpleNamespace(manual_shutdown=True, shutting_down=False, manager_streams={tab: stream})
+            app = SimpleNamespace(state=state)
+            main.disconnect_manager(app, tab, stream, explicit=explicit)
+            self.assertFalse(state.manager_streams)
+            state.manager_disconnected_at -= 60
+            with patch.object(naify_server, "begin_shutdown", return_value=True) as shutdown:
+                await asyncio.wait_for(naify_server.watch_manager(app), 1)
+                shutdown.assert_not_called()
+        with patch.object(main.app.state, "manual_shutdown", True), \
+                patch.object(main, "begin_shutdown", return_value=True) as start:
+            self.assertTrue(main.get_server_status()["manual_shutdown"])
+            main.request_shutdown(SimpleNamespace(app=main.app, headers={"origin": main.MANAGER_ORIGIN}))
+            start.assert_called_once_with(main.app, "Shutdown | requested")
+
     async def test_close_beacon_only_retires_its_current_stream(self) -> None:
         first, second = uuid4(), uuid4()
         old, current, other = object(), object(), object()

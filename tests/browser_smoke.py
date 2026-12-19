@@ -375,6 +375,26 @@ def run() -> None:
                     expect(second.locator("#base_prompt")).to_have_value("draft A")
                     first.close()
                     second.close()
+                    # 브라우저 화면 폭과 독립적인 서버 OS별 종료 버튼 및 확인 절차.
+                    expect(small.locator("#server-shutdown")).to_be_hidden()
+                    phone = mobile.new_page()
+                    status = client.get(ORIGIN + "/server/status").json()
+                    phone.route("**/server/status", lambda route: route.fulfill(json={**status, "manual_shutdown": True}))
+                    shutdowns = []
+                    def accept_shutdown(route):
+                        shutdowns.append(route.request.method)
+                        route.fulfill(json={"message": "Server shutdown requested"})
+                    phone.route("**/shutdown", accept_shutdown)
+                    phone.goto(ORIGIN)
+                    expect(phone.locator("#log-connection-status")).to_contain_text("실행 중")
+                    phone.locator("#server-shutdown").click()
+                    phone.locator("#action-cancel").click()
+                    assert not shutdowns
+                    phone.locator("#server-shutdown").click()
+                    phone.locator("#action-confirm").click()
+                    expect(phone.locator("#log-connection-status")).to_contain_text("종료 요청 완료")
+                    assert shutdowns == ["POST"]
+                    phone.close()
                     mobile.close()
                     desktop.close()
                     browser.close()

@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import signal
 import socket
+import sys
 import threading
 import time
 import webbrowser
@@ -27,6 +28,19 @@ MANAGER_DISCONNECT_GRACE = 0.8
 MANAGER_RECONNECT_GRACE = 8.0
 MANAGER_WATCH_INTERVAL = 0.1
 COMPACT_RETRY_INTERVAL = 3.0
+
+
+def is_mobile_runtime() -> bool:
+    """브라우저와 무관하게 Python 실행 환경의 모바일 OS 판별."""
+    mobile = sys.platform in {"android", "ios"} or (
+        sys.platform.startswith("linux") and (
+            hasattr(sys, "getandroidapilevel")
+            or bool(os.environ.get("TERMUX_VERSION"))
+            or "/com.termux/files/" in os.environ.get("PREFIX", "")
+            or (os.environ.get("ANDROID_ROOT") == "/system" and os.environ.get("ANDROID_DATA") == "/data")
+        )
+    )
+    return mobile
 
 
 def open_manager() -> None:
@@ -81,6 +95,8 @@ def begin_shutdown(app: fastapi.FastAPI, reason: str) -> bool:
 
 async def watch_manager(app: fastapi.FastAPI) -> None:
     """마지막 SSE 연결 종료 후 유예 시간 경과 시 자동 종료."""
+    if getattr(app.state, "manual_shutdown", False):
+        return
     while not app.state.shutting_down:
         await asyncio.sleep(MANAGER_WATCH_INTERVAL)
         disconnected_at = app.state.manager_disconnected_at

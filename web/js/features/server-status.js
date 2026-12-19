@@ -1,10 +1,32 @@
 import { getInput } from "../core/utils.js";
+import { askAction } from "../components/dialog.js";
 import { setStatus } from "../components/feedback.js";
 
 /** 이미지 요청 주소 및 포트 조회의 단일 소유자. */
 export function createServerStatus(hooks) {
     let imageOrigin = window.location.origin;
     let portPollBusy = false;
+    const shutdown = getInput("server-shutdown");
+    shutdown.addEventListener("click", async () => {
+        if (shutdown.disabled || shutdown.hidden) return;
+        const confirmed = await askAction("서버 종료",
+            "새 이미지 요청을 차단하고 대기 중인 작업까지 마친 뒤 서버를 종료합니다. 모든 탭의 연결이 끊깁니다.",
+            {danger: true, confirm: "서버 종료"});
+        if (!confirmed) return;
+        shutdown.disabled = true;
+        try {
+            const response = await fetch("/shutdown", {method: "POST"});
+            if (!response.ok && response.status !== 409) throw new Error();
+        } catch {
+            shutdown.disabled = false;
+            hooks.onShutdownError();
+            return;
+        }
+        stop();
+        hooks.onShutdown();
+        getInput("connection-help").hidden = true;
+        setStatus(getInput("log-connection-status"), "● 종료 요청 완료", "neutral");
+    });
     
     /** 실제 바인딩 상태에 맞춘 복사 프롬프트 및 테스트 URL 갱신. */
     function applyImageOrigin() {
@@ -20,6 +42,7 @@ export function createServerStatus(hooks) {
             const response = await fetch("/server/status", {cache: "no-store"});
             if (!response.ok) throw new Error("Port status unavailable");
             const data = await response.json();
+            shutdown.hidden = data.manual_shutdown !== true;
             if (data.development) {
                 const label = "Naify - dev 😎";
                 getInput("brand-title").textContent = label;

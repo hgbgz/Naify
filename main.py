@@ -34,7 +34,7 @@ from core.naify_file_io import storage_http_error
 from core.naify_logger import print_log, wait_for_logs
 from core.naify_paths import DATA_DIR, WEB_DIR, DEVELOPMENT_BUILD, DEVELOPMENT_SOURCE, ensure_data_dirs
 from core.naify_regeneration import read_regeneration_metadata
-from core.naify_server import MANAGER_ORIGIN, begin_shutdown, open_manager, run_server, watch_manager
+from core.naify_server import MANAGER_ORIGIN, begin_shutdown, is_mobile_runtime, open_manager, run_server, watch_manager
 
 
 @asynccontextmanager
@@ -92,6 +92,7 @@ async def lifespan(app: fastapi.FastAPI) -> AsyncIterator[None]:
 
 # FastAPI 앱 및 기본 상태.
 app = fastapi.FastAPI(debug=False, lifespan=lifespan)
+app.state.manual_shutdown = is_mobile_runtime()
 
 app.state.shutting_down = False
 app.state.active_requests = 0
@@ -249,6 +250,7 @@ def get_server_status() -> dict[str, Any]:
     compact = getattr(app.state, "compact_available", False)
     build = naify_updater.get_current_build() if DEVELOPMENT_BUILD else None
     response = {
+        "manual_shutdown": app.state.manual_shutdown,
         "compact_available": compact,
         "compact_error": getattr(app.state, "compact_error", None),
         "image_origin": "http://127.0.0.1" if compact else MANAGER_ORIGIN,

@@ -44,6 +44,14 @@ const queue = createQueue({
 });
 const serverStatus = createServerStatus({
     restarting: () => updater.restarting,
+    onShutdown: () => {
+        connection.close();
+        queue.disconnect();
+        queue.stopTimer();
+        getInput("dashboard-content").inert = true;
+    },
+    onShutdownError: () => showTemporaryStatus(getInput("log-connection-status"),
+        "종료 요청 확인 실패 · 다시 시도하세요.", "error"),
     onOriginChanged: () => { tutorial.updateOrigin(); test.updateUrl(); }
 });
 const connection = new Connection({
