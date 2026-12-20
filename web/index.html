@@ -72,12 +72,8 @@
                     <section data-frame class="preset-panel">
                         <div data-frame-heading><span data-frame-title>설정 프리셋</span><span id="preset-count" class="muted">—</span></div>
                         <div class="preset-controls">
-                            <select id="preset-select" aria-label="설정 프리셋 선택"></select>
-                            <div class="preset-actions">
-                                <button type="button" id="preset-create" data-icon="create"  title="새 프리셋" aria-label="새 프리셋" data-button="secondary"><span>새 프리셋</span></button>
-                                <button type="button" id="preset-rename" data-icon="rename"  title="이름 변경" aria-label="이름 변경" data-button="secondary"><span>이름 변경</span></button>
-                                <button type="button" id="preset-delete" data-icon="delete"  title="삭제" aria-label="삭제" data-button="danger"><span>삭제</span></button>
-                            </div>
+                            <button type="button" id="preset-select" data-button="secondary" data-icon="chevron" aria-haspopup="dialog" aria-controls="preset-dialog"><span id="preset-current"></span></button>
+                            <button type="button" id="preset-create" class="icon-button" data-icon="create" title="새 프리셋" aria-label="새 프리셋" data-button="secondary"></button>
                         </div>
                         <p id="preset-status" role="status"></p>
                     </section>
@@ -378,6 +374,14 @@ NAI4.5 Danbooru英태그限,自然語·文·Base·화풍·품질禁
             <details id="tour-trouble"><summary>그림이 안 보여요</summary><p>유저노트나 대화 프로필에 규칙을 저장했는지 확인하세요. 새 메시지를 보낸 뒤 대기열을 확인하고, 생성에 실패했다면 서버 로그의 오류를 확인하세요.</p></details>
             <footer><button id="tutorial-prev"  data-button="secondary">이전</button><button id="tutorial-next" data-button="primary">다음</button></footer>
         </aside>
+        <dialog id="preset-dialog" class="action-dialog" aria-labelledby="preset-title">
+            <div class="card-heading image-dialog-heading">
+                <h2 id="preset-title">프리셋 선택</h2>
+                <button type="button" id="preset-close" data-icon="close" data-dialog-dismiss class="icon-button" aria-label="닫기" data-button="secondary"></button>
+            </div>
+            <div id="preset-list"></div>
+            <div id="preset-error" role="alert"></div>
+        </dialog>
         <dialog id="action-dialog" class="action-dialog" aria-labelledby="action-dialog-title">
             <form id="action-form" method="dialog">
                 <div class="card-heading image-dialog-heading"><h2 id="action-dialog-title"></h2><button type="button" id="action-close" data-icon="close" data-dialog-dismiss class="icon-button" aria-label="닫기" data-button="secondary"></button></div>

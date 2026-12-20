@@ -37,11 +37,6 @@
     .generation-queue { padding: 10px 12px; }
     .generation-queue-header h2 { font-size: 16px; }
     .generation-queue-slots { grid-template-columns: repeat(3,minmax(0,1fr)); }
-    .preset-controls { grid-template-columns: minmax(0,1fr); }
-    .preset-actions { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
-    .preset-actions button { width: 100%; min-width: 0; font-size: 12px; }
-    .preset-actions span { display: inline; }
-    .preset-actions svg { width: 15px; height: 15px; }
     .aligned-fields > .settings-fields > div { grid-template-columns: minmax(0,1fr) minmax(0,52%); gap: 8px; }
     .aligned-fields > .settings-fields > .resolution-row { grid-template-columns: minmax(0,1fr) minmax(0,190px); }
     .resolution-controls { grid-template-columns: minmax(0,72px) auto minmax(0,72px) auto; gap: 4px; }
@@ -93,7 +88,6 @@
 
 @media (max-width:340px) {
     .dashboard-tabs button { font-size: 11px; padding-inline: 2px; word-break: keep-all; }
-    .preset-actions button { font-size: 11px; gap: 3px; }
     .prompt-tabs button { font-size: 12px; }
     .server-log-actions { gap: 4px; }
 }

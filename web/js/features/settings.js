@@ -3,7 +3,7 @@ import { getResponseError } from "../core/api.js";
 import { askAction } from "../components/dialog.js";
 import { setStatus } from "../components/feedback.js";
 import { normalizeResolutionFields, initializeResolutionControls, syncGenerationSummary, GENERATION_IDS, validGeneration, setFieldValue, collectGeneration } from "../components/fields.js";
-import { WEIGHT_IDS, WEIGHT_NUMBER_IDS, syncWeightCard, loadWeightFields, collectWeights } from "../components/controls.js";
+import { createButton, WEIGHT_IDS, WEIGHT_NUMBER_IDS, syncWeightCard, loadWeightFields, collectWeights } from "../components/controls.js";
 
 const SETTING_IDS = [
     ...GENERATION_IDS, "base_prompt",
@@ -11,10 +11,10 @@ const SETTING_IDS = [
 ];
 
 /** 프리셋 관리 요청 및 JSON 결과 반환. */
-export async function presetRequest(url, method, body = null) {
+export async function presetRequest(url, method, body = null, etag = null) {
     const response = await fetch(url, {
         method,
-        headers: { "Content-Type": "application/json", "X-Naify-Action": "manage-preset" },
+        headers: { "Content-Type": "application/json", "X-Naify-Action": "manage-preset", ...(etag ? {"If-Match": etag} : {}) },
         ...(body === null ? {} : { body: JSON.stringify(body) })
     });
     if (!response.ok) {
@@ -34,7 +34,7 @@ export class SettingsManager {
     #savedTestQuality = 90;
     #savedDimension = "height";
     #activePreset = null;
-    #presetCount = 0;
+    #presetNames = [];
     #settingsBusy = false;
     #settingsReady = false;
     #presetsReady = false;
@@ -83,10 +83,14 @@ export class SettingsManager {
             try { await this.refresh(); } finally { this.setBusy(false); }
         });
         getInput("save-button").addEventListener("click", () => this.save());
-        for (const action of ["activate", "create", "rename", "delete"]) {
-            getInput(action === "activate" ? "preset-select" : "preset-" + action)
-                .addEventListener(action === "activate" ? "change" : "click", () => this.managePreset(action));
-        }
+        const dialog = getInput("preset-dialog");
+        getInput("preset-select").addEventListener("click", () => {
+            this.#renderPresets();
+            dialog.showModal();
+            getInput("preset-list").querySelector('[aria-current="true"]')?.focus();
+        });
+        getInput("preset-close").addEventListener("click", () => dialog.close());
+        getInput("preset-create").addEventListener("click", () => this.managePreset("create"));
     }
 
     /** 서버에서 불러온 설정과 현재 입력값의 변경 개수 비교. */
@@ -142,10 +146,10 @@ export class SettingsManager {
     /** 프리셋 전환과 설정 저장의 동시 실행 방지. */
     setBusy(busy) {
         this.#settingsBusy = busy;
-        for (const id of ["preset-select", "preset-create", "preset-rename"]) {
+        for (const id of ["preset-select", "preset-create"]) {
             getInput(id).disabled = busy || !this.#presetsReady;
         }
-        getInput("preset-delete").disabled = busy || !this.#presetsReady || this.#presetCount <= 1;
+        getInput("preset-list").inert = busy || !this.#presetsReady;
         for (const id of SETTING_IDS) getInput(id).disabled = busy || !this.#settingsReady;
         getInput("swap-resolution").disabled = busy || !this.#settingsReady;
         syncWeightCard("");
@@ -177,67 +181,124 @@ export class SettingsManager {
             throw new Error("잘못된 프리셋 응답");
         }
         this.#activePreset = data.active_preset;
-        const select = getInput("preset-select");
-        select.replaceChildren();
-        const sortedNames = [...data.names].sort((a, b) => a.localeCompare(b, "ko", {
-            sensitivity: "variant", numeric: false
-        }));
-        for (const name of sortedNames) {
-            select.add(new Option(name, name));
-        }
-        select.value = this.#activePreset;
-        this.#presetCount = data.names.length;
-        getInput("preset-count").textContent = this.#presetCount + "개";
+        this.#presetNames = data.names;
+        this.#syncPresetLabel();
         this.#presetsReady = true;
         this.setBusy(this.#settingsBusy);
     }
-    
-    /** 프리셋 생성, 전환, 이름 변경 및 삭제. */
-    async managePreset(action) {
+
+    #syncPresetLabel() {
+        getInput("preset-current").textContent = this.#activePreset;
+        getInput("preset-select").title = this.#activePreset;
+        getInput("preset-count").textContent = this.#presetNames.length + "개";
+        this.#presetNames.sort((a, b) => a.localeCompare(b, "ko"));
+    }
+
+    #renderPresets(editing = null) {
+        const list = getInput("preset-list");
+        getInput("preset-error").textContent = "";
+        list.replaceChildren();
+        for (const name of this.#presetNames) {
+            const row = document.createElement("div");
+            row.className = "preset-row";
+            list.append(row);
+            const action = (icon, title, handler, variant = "secondary") => {
+                const button = createButton({icon, title, label: name + " " + title, variant, className: "icon-button"});
+                button.addEventListener("click", handler);
+                row.append(button);
+                return button;
+            };
+            if (name === editing) {
+                const input = document.createElement("input");
+                input.type = "text";
+                input.value = name;
+                input.maxLength = 60;
+                input.setAttribute("aria-label", "프리셋 이름");
+                row.append(input);
+                const save = () => {
+                    const next = input.value.trim();
+                    if (!next || /[\/]/.test(next) || [".", ".."].includes(next)) {
+                        getInput("preset-error").textContent = "올바른 프리셋 이름을 입력하세요.";
+                        input.focus();
+                    } else if (next === name) this.#renderPresets();
+                    else if (this.#presetNames.includes(next)) {
+                        getInput("preset-error").textContent = "이미 사용 중인 이름입니다.";
+                    } else this.managePreset("rename", name, next);
+                };
+                const cancel = () => this.#renderPresets();
+                action("check", "저장", save, "primary");
+                action("close", "취소", cancel);
+                input.addEventListener("keydown", event => {
+                    if (event.isComposing || !["Enter", "Escape"].includes(event.key)) return;
+                    event.preventDefault();
+                    if (event.key === "Enter") save();
+                    else cancel();
+                });
+                input.focus();
+                input.select();
+                continue;
+            }
+            const active = name === this.#activePreset;
+            const choice = createButton({variant: "secondary", className: "preset-choice", title: name, icon: active ? "check" : null});
+            const label = document.createElement("span");
+            label.textContent = name;
+            choice.append(label);
+            choice.setAttribute("aria-current", String(active));
+            choice.addEventListener("click", () => this.managePreset("activate", name));
+            row.append(choice);
+            action("rename", "이름 변경", () => this.#renderPresets(name));
+            action("delete", "삭제", () => this.managePreset("delete", name), "danger").disabled = this.#presetNames.length <= 1;
+        }
+    }
+
+    /** 이름 변경과 비활성 항목 삭제는 편집 중인 설정을 유지한다. */
+    async managePreset(action, target = null, name = null) {
         if (this.#settingsBusy || !this.#presetsReady) return;
-        const select = getInput("preset-select");
-        const target = select.value;
-        if (action === "activate" && target === this.#activePreset) return;
+        const dialog = getInput("preset-dialog");
+        const active = target === this.#activePreset;
+        if (action === "activate" && active) return dialog.close();
         this.setBusy(true);
         const status = getInput("preset-status");
         let committed = false;
         try {
-            // 편집 내용 유실에 대한 안내와 작업 확인의 통합.
             const dirty = this.countChangedFields() > 0;
             const warning = dirty ? "\n저장되지 않은 변경 사항은 버려집니다." : "";
-            let name = null;
-            let confirmed = true;
-            if (action === "create" || action === "rename") {
-                name = await askAction(action === "create" ? "새 프리셋" : "프리셋 이름 변경",
-                    "프리셋 이름을 입력하세요." + warning,
-                    {name: action === "rename" ? this.#activePreset : "", confirm: action === "create" ? "생성" : "변경"});
-                confirmed = name !== null;
+            const url = "/presets?name=" + encodeURIComponent(target);
+            if (action === "rename") {
+                const result = await presetRequest(url, "PUT", {name}, this.#etag);
+                if (active) {
+                    this.#activePreset = result.name;
+                    this.#etag = result.etag;
+                }
+                this.#presetNames = this.#presetNames.map(item => item === target ? result.name : item);
             } else if (action === "delete") {
-                confirmed = await askAction("프리셋 삭제", "'" + this.#activePreset + "' 프리셋을 삭제하시겠습니까?" + warning,
-                    {danger:true, confirm:"삭제"});
-            } else if (dirty) {
-                confirmed = await askAction("프리셋 변경", "저장되지 않은 변경 사항을 버리고 전환할까요?", {confirm:"전환"});
-            }
-            if (!confirmed) {
-                select.value = this.#activePreset;
-                return;
-            }
-            if (action === "activate") {
-                await presetRequest(`/presets/activate?name=${encodeURIComponent(target)}`, "POST");
+                if (!await askAction("프리셋 삭제", "'" + target + "' 프리셋을 삭제하시겠습니까?" + (active ? warning : ""),
+                    {danger: true, confirm: "삭제"})) return;
+                await presetRequest(url, "DELETE", null, this.#etag);
+                this.#presetNames = this.#presetNames.filter(item => item !== target);
             } else if (action === "create") {
+                name = await askAction("새 프리셋", "현재 저장된 설정을 복사합니다." + warning, {name: "", confirm: "생성"});
+                if (name === null) return;
                 const result = await presetRequest("/presets", "POST", {name});
                 committed = true;
                 await presetRequest(`/presets/activate?name=${encodeURIComponent(result.name)}`, "POST");
-            } else if (action === "rename") {
-                await presetRequest(`/presets?name=${encodeURIComponent(this.#activePreset)}`, "PUT", {name});
-            } else if (action === "delete") {
-                await presetRequest(`/presets?name=${encodeURIComponent(this.#activePreset)}`, "DELETE");
+            } else if (action === "activate") {
+                if (dirty && !await askAction("프리셋 변경", "저장되지 않은 변경 사항을 버리고 전환할까요?", {confirm:"전환"})) return;
+                await presetRequest(`/presets/activate?name=${encodeURIComponent(target)}`, "POST");
+            }
+            if (action === "rename" || (action === "delete" && !active)) {
+                this.#syncPresetLabel();
+                this.#renderPresets();
+                status.textContent = "";
+                return;
             }
             committed = true;
             const refreshed = await this.refresh();
+            if (action === "delete" && refreshed) this.#renderPresets();
+            else dialog.close();
             this.#hooks.showStatus(status, refreshed ? `활성 프리셋: ${this.#activePreset}` : "프리셋 작업 완료 · 설정 동기화 실패", refreshed ? "success" : "warning");
         } catch (error) {
-            select.value = this.#activePreset;
+            if (dialog.open) getInput("preset-error").textContent = error.message;
             this.#reloadNeeded = true;
             const prefix = committed ? "프리셋 일부 작업 완료" : "프리셋 작업 확인 실패";
             this.#hooks.showStatus(status, `${prefix}: ${error.message} · 편집 내용 유지`, committed ? "warning" : "error", 7000);

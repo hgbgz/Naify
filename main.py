@@ -469,6 +469,8 @@ def rename_preset(name: str, data: PresetName, request: Request) -> dict[str, st
     verify_manager_request(request, "manage-preset")
     new_name = check_preset_name(data.name)
     with config_lock:
+        if "if-match" in request.headers and request.headers["if-match"] != config_etag():
+            raise fastapi.HTTPException(status_code=412, detail="설정이 변경되었습니다. 다시 불러와 주세요.")
         if name not in naify_preset_store.presets:
             raise fastapi.HTTPException(status_code=404, detail="Preset not found")
         if new_name != name and new_name in naify_preset_store.presets:
@@ -478,7 +480,7 @@ def rename_preset(name: str, data: PresetName, request: Request) -> dict[str, st
         if store.active_preset == name:
             store.active_preset = new_name
         commit_presets(store)
-    response = {"name": new_name}
+        response = {"name": new_name, "etag": config_etag()}
 
     return response
 
@@ -489,6 +491,8 @@ def delete_preset(name: str, request: Request) -> dict[str, str]:
     """마지막 프리셋을 보존하는 프리셋 삭제."""
     verify_manager_request(request, "manage-preset")
     with config_lock:
+        if "if-match" in request.headers and request.headers["if-match"] != config_etag():
+            raise fastapi.HTTPException(status_code=412, detail="설정이 변경되었습니다. 다시 불러와 주세요.")
         if name not in naify_preset_store.presets:
             raise fastapi.HTTPException(status_code=404, detail="Preset not found")
         if len(naify_preset_store.presets) == 1:

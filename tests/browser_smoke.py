@@ -71,7 +71,7 @@ def run() -> None:
                     original_name = client.get(ORIGIN + "/presets").json()["active_preset"]
                     for name in ("예시 그림체", "예시 그림체 2"):
                         page.locator("#tour-example").click()
-                        expect(page.locator("#preset-select")).to_have_value(name)
+                        expect(page.locator("#preset-select")).to_have_text(name)
                         expect(base).to_have_value("masterpiece, best quality, very aesthetic, incredibly absurdres, highly detailed")
                         assert client.get(ORIGIN + "/config").json()["prompt"]["negative_prompt"].endswith("bad portrait, sketch")
                     preserved = client.get(ORIGIN + "/presets/config", params={"name": original_name},
@@ -244,6 +244,13 @@ def run() -> None:
                     small.locator("#tab-settings").click()
                     expect(normal_summary).not_to_be_visible()
                     expect(normal_steps).to_have_value(saved_steps)
+                    picker = small.locator("#preset-select")
+                    select_box = picker.bounding_box()
+                    add_box = small.locator("#preset-create").bounding_box()
+                    assert add_box["x"] > select_box["x"] and abs(add_box["y"] - select_box["y"]) < 2
+                    picker.click()
+                    expect(small.locator("#preset-list [aria-current=true]")).to_be_visible()
+                    small.locator("#preset-close").click()
                     if os.name == "nt":
                         for prefix, tab, attr in (("cache", "cache", "data-image-id"), ("test-cache", "test", "data-test-image-id")):
                             small.locator("#tab-" + tab).click()
@@ -374,6 +381,28 @@ def run() -> None:
                     second.locator("#action-confirm").click()
                     expect(second.locator("#base_prompt")).to_have_value("draft A")
                     first.close()
+                    # 활성 프리셋 이름 변경 및 다른 항목 삭제 후에도 초안 저장 가능.
+                    second.locator("#preset-create").click()
+                    second.locator("#action-name").fill("Picker A")
+                    second.locator("#action-confirm").click()
+                    selector = second.locator("#preset-select")
+                    expect(selector).to_have_text("Picker A")
+                    second.locator("#base_prompt").fill("picker draft")
+                    selector.click()
+                    second.get_by_role("button", name="Picker A 이름 변경").click()
+                    edit = second.locator("#preset-list input")
+                    edit.fill("Picker B")
+                    edit.press("Enter")
+                    expect(selector).to_have_text("Picker B")
+                    inactive = second.locator(".preset-row:has([aria-current=false])").first
+                    count = second.locator(".preset-row").count()
+                    inactive.locator(".danger-button").click()
+                    second.locator("#action-confirm").click()
+                    expect(second.locator(".preset-row")).to_have_count(count - 1)
+                    second.locator("#preset-close").click()
+                    expect(second.locator("#base_prompt")).to_have_value("picker draft")
+                    second.locator("#save-button").click()
+                    expect(second.locator("#save-status")).to_contain_text("저장 완료")
                     second.close()
                     # 브라우저 화면 폭과 독립적인 서버 OS별 종료 버튼 및 확인 절차.
                     expect(small.locator("#server-shutdown")).to_be_hidden()
