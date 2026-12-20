@@ -9,13 +9,28 @@ import time
 from pathlib import Path
 
 import httpx
-from playwright.sync_api import sync_playwright, expect
+from playwright.sync_api import Page, sync_playwright, expect
 from PIL import Image
 from browser_generation import verify_generation_ui
 from browser_image_viewer import verify_image_viewer
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = "http://127.0.0.1:8000"
+
+
+def verify_preset_rows(page: Page, screenshot: Path) -> None:
+    """선택한 이름만 분리하고 수정·삭제 버튼은 항상 연결하는 배치 검증."""
+    dialog = page.locator("#preset-dialog")
+    for active in ("true", "false"):
+        choice = dialog.locator(f'.preset-choice[aria-current="{active}"]').first
+        expect(choice).to_be_visible()
+        name, edit, delete = choice.evaluate("""button => Array.from(button.parentElement.children,
+            child => child.getBoundingClientRect().toJSON())""")
+        assert abs(edit["right"] - delete["left"]) < 1
+        gap = edit["left"] - name["right"]
+        assert gap > 0 if active == "true" else abs(gap) < 1
+    screenshot.parent.mkdir(parents=True, exist_ok=True)
+    dialog.screenshot(path=str(screenshot), animations="disabled")
 
 
 def run() -> None:
@@ -250,6 +265,8 @@ def run() -> None:
                     assert add_box["x"] > select_box["x"] and abs(add_box["y"] - select_box["y"]) < 2
                     picker.click()
                     expect(small.locator("#preset-list [aria-current=true]")).to_be_visible()
+                    screenshot_dir = Path(os.environ.get("NAIFY_UI_SCREENSHOTS", directory))
+                    verify_preset_rows(small, screenshot_dir / "mobile-presets.png")
                     small.locator("#preset-close").click()
                     if os.name == "nt":
                         for prefix, tab, attr in (("cache", "cache", "data-image-id"), ("test-cache", "test", "data-test-image-id")):
@@ -347,8 +364,6 @@ def run() -> None:
                         ["default","compact","wrap"].includes(h.dataset.variant) &&
                         ["normal","flush"].includes(h.dataset.spacing))""")
                     # 실제 렌더링 결과 보관 및 좁은 창·가로 화면의 가로 넘침 확인.
-                    screenshot_dir = Path(os.environ.get("NAIFY_UI_SCREENSHOTS", directory))
-                    screenshot_dir.mkdir(parents=True, exist_ok=True)
                     for width, height in ((1920, 1080), (1280, 900), (800, 600), (390, 844), (320, 568), (844, 390)):
                         page.set_viewport_size({"width": width, "height": height})
                         for tab in ("settings", "cache", "logs", "test"):
@@ -389,6 +404,7 @@ def run() -> None:
                     expect(selector).to_have_text("Picker A")
                     second.locator("#base_prompt").fill("picker draft")
                     selector.click()
+                    verify_preset_rows(second, screenshot_dir / "desktop-presets.png")
                     second.get_by_role("button", name="Picker A 이름 변경").click()
                     edit = second.locator("#preset-list input")
                     edit.fill("Picker B")
