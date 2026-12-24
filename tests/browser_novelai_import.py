@@ -5,7 +5,7 @@ from pathlib import Path
 import httpx
 from playwright.sync_api import Browser, Page, expect
 
-from test_novelai_metadata import png_image, webp_image
+from novelai_metadata_fixture import png_image, webp_image
 
 
 def dispatch_image(page: Page, data: bytes, event: str) -> None:

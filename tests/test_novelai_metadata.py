@@ -1,14 +1,9 @@
 """NovelAI 원본 PNG/WebP/알파 메타데이터 및 읽기 전용 API 회귀 검증."""
 
-import gzip
-import json
 import unittest
-from io import BytesIO
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
-from PIL import Image, PngImagePlugin
-from PIL.ExifTags import Base, IFD
 
 import main
 from core.naify_config import NaifyConfig
@@ -16,60 +11,15 @@ from core.naify_image_optimizer import optimize_image
 from core.naify_novelai_metadata import extract_novelai_metadata
 from core.naify_regeneration import make_regeneration_metadata
 
-SOURCE = "NovelAI Diffusion V5 0ADF9AB7"
-COMMENT = {
-    "prompt": "legacy caption",
-    "v4_prompt": {"caption": {"base_caption": "forest, river",
-                              "char_captions": [{"char_caption": "traveler"}, {"char_caption": "dog"}]}},
-    "v4_negative_prompt": {"caption": {"base_caption": "blur", "char_captions": []}},
-    "width": 832, "height": 1216, "steps": 32, "scale": 5.5,
-    "cfg_rescale": 0.2, "sampler": "k_euler", "noise_schedule": "karras", "seed": 123,
-}
-
-
-def png_image(comment: dict | None = None, alpha: bool = False, source: str = SOURCE) -> bytes:
-    """공식 PNG 텍스트 및 열 우선 stealth_pngcomp 형식의 합성 테스트 이미지."""
-    meta = {"Software": "NovelAI", "Source": source,
-            "Comment": json.dumps(COMMENT if comment is None else comment)}
-    output = BytesIO()
-    if alpha:
-        payload = gzip.compress(json.dumps(meta).encode("utf-8"))
-        encoded = b"stealth_pngcomp" + (len(payload) * 8).to_bytes(4, "big") + payload
-        # 직사각형으로 열 우선 탐색 순서 검증.
-        image = Image.new("RGBA", (64, 96), (160, 160, 160, 255))
-        for index, byte in enumerate(encoded):
-            for bit in range(8):
-                offset = index * 8 + bit
-                x, y = divmod(offset, image.height)
-                image.putpixel((x, y), (160, 160, 160, 254 | ((byte >> (7 - bit)) & 1)))
-        image.save(output, "PNG")
-    else:
-        info = PngImagePlugin.PngInfo()
-        for key, value in meta.items():
-            info.add_text(key, value)
-        Image.new("RGB", (64, 96)).save(output, "PNG", pnginfo=info)
-    return output.getvalue()
-
-
-def webp_image(novelai: bool = True, naify: bool = False) -> bytes:
-    """NovelAI UserComment와 별도 Naify XPComment 공존 이미지."""
-    exif = Image.Exif()
-    if novelai:
-        exif[Base.Software] = SOURCE
-        exif[IFD.Exif] = {Base.UserComment: b"ASCII\x00\x00\x00" + json.dumps(COMMENT).encode("ascii")}
-    output = BytesIO()
-    Image.new("RGB", (64, 96)).save(output, "WEBP", exif=exif)
-    data = output.getvalue()
-    if naify:
-        data = optimize_image(data, metadata=make_regeneration_metadata(
-            "Naify scene", "Naify character", "", "", NaifyConfig()
-        ))
-    return data
+from novelai_metadata_fixture import png_image, webp_image
 
 
 class NovelAIMetadataTests(unittest.TestCase):
     def test_png_and_clipboard_alpha_and_exif(self) -> None:
-        for image in (png_image(), png_image(alpha=True), webp_image(), webp_image(naify=True)):
+        optimized = optimize_image(webp_image(), metadata=make_regeneration_metadata(
+            "Naify scene", "Naify character", "", "", NaifyConfig()
+        ))
+        for image in (png_image(), png_image(alpha=True), webp_image(), webp_image(naify=True), optimized):
             with self.subTest():
                 result = extract_novelai_metadata(image)
                 self.assertEqual(result["generation"], {
