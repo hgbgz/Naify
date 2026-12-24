@@ -34,6 +34,90 @@ def verify_preset_rows(page: Page, screenshot: Path) -> None:
     dialog.screenshot(path=str(screenshot), animations="disabled")
 
 
+def verify_test_prompts(page: Page, screenshot: Path, *, verify_clipboard: bool = False) -> None:
+    """장면·캐릭터 단축 URL 형식과 모든 테스트 프롬프트 자동 높이 검증."""
+    page.locator("#tab-test").click()
+    expect(page.locator("#test-novelai-import")).to_be_enabled()
+    ids = ("base_prompt", "negative_prompt", "prompt", "char1", "char2", "char3")
+    original = {name: page.locator("#test-" + name).input_value() for name in ids}
+    characters = page.locator("#test-characters")
+    was_open = characters.evaluate("el => el.open")
+    if not was_open:
+        page.locator("#test-characters summary").click()
+
+    for name in ids:
+        if name in ("base_prompt", "negative_prompt"):
+            page.locator("#test-prompt-tab-" + ("base" if name == "base_prompt" else "nega")).click()
+        field = page.locator("#test-" + name)
+        field.fill("forest")
+        short_height = field.evaluate("el => el.offsetHeight")
+        assert field.evaluate("el => getComputedStyle(el).resize") == "none"
+        field.fill("night sky, " * 18 + "\n" + "mountain landscape")
+        assert field.evaluate("el => el.offsetHeight") > short_height
+        assert field.evaluate("el => el.scrollHeight <= el.clientHeight + 1")
+        field.fill("forest")
+        assert abs(field.evaluate("el => el.offsetHeight") - short_height) <= 1
+        field.fill(original[name])
+
+    page.locator("#test-prompt-tab-base").click()
+    base = page.locator("#test-base_prompt")
+    if verify_clipboard:
+        # 줄바꿈이 달라지는 화면 너비 변경 시에도 실제 높이가 재계산되는지 확인.
+        viewport = page.viewport_size
+        base.fill("mountain landscape, " * 12)
+        wide_height = base.evaluate("el => el.offsetHeight")
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.wait_for_function("""height => {
+            const field = document.getElementById("test-base_prompt");
+            return field.offsetHeight > height && field.scrollHeight <= field.clientHeight + 1;
+        }""", arg=wide_height)
+        page.set_viewport_size(viewport)
+        page.wait_for_function("height => Math.abs(document.getElementById('test-base_prompt').offsetHeight - height) <= 1", arg=wide_height)
+    base.fill("base only")
+    scene = page.locator("#test-prompt")
+    first = page.locator("#test-char1")
+    second = page.locator("#test-char2")
+    third = page.locator("#test-char3")
+    preview = page.locator("#test-url-preview")
+    copy = page.locator("#test-url-copy")
+    scene.fill("  night sky,   mountain landscape,\n moon, ,")
+    first.fill(" 1girl, blonde hair, blue eyes ")
+    second.fill("")
+    third.fill(" 1boy, black hair ")
+    origin = page.evaluate("async () => (await (await fetch('/server/status')).json()).image_origin")
+    expected = f"![]({origin}/?night_sky,mountain_landscape,moon;1girl,blonde_hair,blue_eyes;;1boy,black_hair)"
+    expect(preview).to_have_text(expected)
+    screenshot.parent.mkdir(parents=True, exist_ok=True)
+    preview.scroll_into_view_if_needed()
+    page.screenshot(path=str(screenshot), animations="disabled")
+    if verify_clipboard:
+        copy.click()
+        assert page.evaluate("navigator.clipboard.readText()") == expected
+    expect(scene).to_have_value("  night sky,   mountain landscape,\n moon, ,")
+    expect(base).to_have_value("base only")
+
+    third.fill("  ,  ")
+    expect(preview).to_have_text(f"![]({origin}/?night_sky,mountain_landscape,moon;1girl,blonde_hair,blue_eyes)")
+    first.fill("tag; name (detail), a+b, x=y")
+    expect(preview).to_have_text(f"![]({origin}/?night_sky,mountain_landscape,moon;tag%3B_name_%28detail%29,a%2Bb,x%3Dy)")
+    first.fill("")
+    expect(preview).to_have_text(f"![]({origin}/?night_sky,mountain_landscape,moon)")
+    scene.fill(" ,  ")
+    expect(copy).to_be_disabled()
+
+    # 기존 사용자 입력 복원 후 자동 높이가 숨김 탭 전환에서도 유지되는지 검증.
+    for name in ids:
+        if name in ("base_prompt", "negative_prompt"):
+            page.locator("#test-prompt-tab-" + ("base" if name == "base_prompt" else "nega")).click()
+        page.locator("#test-" + name).fill(original[name])
+    page.locator("#test-prompt-tab-base").click()
+    if not was_open:
+        page.locator("#test-characters summary").click()
+    page.locator("#tab-settings").click()
+    page.locator("#tab-test").click()
+    assert base.evaluate("el => el.scrollHeight <= el.clientHeight + 1")
+
+
 def run() -> None:
     with tempfile.TemporaryDirectory(prefix="naify-browser-") as directory:
         env = os.environ.copy()
@@ -191,6 +275,7 @@ def run() -> None:
                     expect(page.locator("#test-prompt-panel-nega")).to_be_visible()
                     page.keyboard.press("Home")
                     expect(page.locator("#test-prompt-panel-base")).to_be_visible()
+                    verify_test_prompts(page, Path(os.environ.get("NAIFY_UI_SCREENSHOTS", directory)) / "test-prompts-desktop.png", verify_clipboard=True)
                     page.locator("#tab-settings").click()
                     page.locator("#prompt-tab-base").focus()
                     page.keyboard.press("ArrowRight")
@@ -243,6 +328,7 @@ def run() -> None:
                     expect(normal_summary).not_to_be_visible()
                     expect(normal_steps).to_have_value(saved_steps)
                     small.locator("#tab-test").click()
+                    verify_test_prompts(small, Path(os.environ.get("NAIFY_UI_SCREENSHOTS", directory)) / "test-prompts-mobile.png")
                     test_summary = small.locator("#test-settings-summary")
                     test_toggle = small.locator("#test-settings-toggle")
                     expect(test_summary).to_be_visible()

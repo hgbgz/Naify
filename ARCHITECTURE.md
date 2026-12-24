@@ -51,3 +51,5 @@ ImageViewer는 일반·테스트 상세의 순환 탐색, 포인터 제스처 �
 ## NovelAI 이미지 설정 가져오기
 
 `core/naify_novelai_metadata.py`는 공식 NovelAI PNG 텍스트, WebP EXIF UserComment 및 stealth_pngcomp 알파 메타데이터를 부분 생성 옵션으로 변환한다. Naify XPComment/재생성 파서와 분리하며 읽기 전용 `POST /novelai/metadata`는 Manager Origin 및 작업 헤더, 파일 크기 제한을 적용한다. `features/novelai-import.js`는 활성 탭별 파일 선택·드롭·붙여넣기와 진행 상태를 관리하고 탭 이탈/편집 불가 시 요청을 취소한다. SettingsManager와 TestManager의 공개 메서드가 각자의 미저장 입력에 반영하며 캐시 및 설정 파일 변경을 수행하지 않는다.
+
+테스트의 단축 Markdown 예시는 공통/캐릭터 슬롯만 태그 단위로 정리해 공백을 언더바로 바꾸고 마지막 빈 슬롯을 생략한다. 기존 주소 복구 및 URL 특수문자 인코딩을 유지한다. 일반·테스트 프롬프트의 실제 줄바꿈 높이는 fields.js의 resizeTextarea로 공통 계산하며 TestManager는 입력·불러오기·가시성·너비 변화에 맞춰 동기화한다.

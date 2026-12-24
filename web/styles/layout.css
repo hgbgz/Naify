@@ -75,7 +75,6 @@
 #action-preset { width: 100%; }
 .test-workspace { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: var(--section-gap); align-items: start; }
 .test-inputs { display: grid; gap: var(--section-gap); min-width: 0; }
-.test-inputs textarea { min-height: 54px; resize: vertical; overflow-y: auto; }
 .test-inputs .prompt-tabs { margin-bottom: 10px; }
 .test-scene-fields { display: grid; gap: 6px; margin-top: 12px; }
 .test-scene-fields label { margin: 0; }

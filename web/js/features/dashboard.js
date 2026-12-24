@@ -1,7 +1,7 @@
 import { getInput } from "../core/utils.js";
 import { TabGroup } from "../components/tabs.js";
 import { setFrameExpanded } from "../components/frame.js";
-import { setGenerationExpanded } from "../components/fields.js";
+import { setGenerationExpanded, resizeTextarea } from "../components/fields.js";
 
 /** 탭·화면 배치 및 설정 카드 표시 상태의 소유자. */
 export function createDashboard(hooks) {
@@ -105,11 +105,7 @@ export function createDashboard(hooks) {
     /** 표시 중인 프롬프트의 실제 줄바꿈 높이 반영. */
     function resizeVisiblePrompt() {
         const textarea = getInput(currentPromptTab === "base" ? "base_prompt" : "negative_prompt");
-        if (!textarea.clientWidth || !textarea.getClientRects().length) return;
-        const style = getComputedStyle(textarea);
-        const border = (Number.parseFloat(style.borderTopWidth) || 0) + (Number.parseFloat(style.borderBottomWidth) || 0);
-        textarea.style.height = "0px";
-        textarea.style.height = Math.ceil(textarea.scrollHeight + border) + "px";
+        resizeTextarea(textarea);
     }
     
 

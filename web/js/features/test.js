@@ -8,7 +8,7 @@ import { populateThumbnail } from "../components/thumbnail.js";
 import { ImageViewer } from "../components/image-viewer.js";
 import { createTestResult } from "./test-result.js";
 import { Favorites, updateFavoriteFilter } from "./favorites.js";
-import { MIN_RESOLUTION, MAX_RESOLUTION_SUM, RESOLUTION_STEP, normalizeResolutionFields, initializeResolutionControls, setGenerationExpanded, GENERATION_IDS, validGeneration, setFieldValue, collectGeneration, applyGenerationPatch } from "../components/fields.js";
+import { MIN_RESOLUTION, MAX_RESOLUTION_SUM, RESOLUTION_STEP, normalizeResolutionFields, initializeResolutionControls, setGenerationExpanded, GENERATION_IDS, validGeneration, setFieldValue, collectGeneration, applyGenerationPatch, resizeTextarea } from "../components/fields.js";
 import { WEIGHT_IDS, WEIGHT_NUMBER_IDS, syncWeightCard, loadWeightFields, collectWeights } from "../components/controls.js";
 import { TabGroup } from "../components/tabs.js";
 
@@ -46,23 +46,30 @@ export function createTestManager(hooks) {
     
     /** 입력값에 맞춘 단축 Markdown URL 예시 구성. */
     function updateTestUrlExample() {
-        const slots = TEST_SCENE_IDS.map(id => getInput("test-" + id).value);
+        const slots = TEST_SCENE_IDS.map(id => getInput("test-" + id).value
+            .split(",").map(tag => tag.trim().replace(/\s+/g, "_")).filter(Boolean).join(","));
+        // 중간 빈 슬롯은 유지하고 미사용 후행 슬롯만 제거.
         while (slots.length > 1 && slots[slots.length - 1] === "") slots.pop();
-        const valid = slots[0].trim() !== "";
+        const valid = slots[0] !== "";
         if (!valid) slots[0] = "scene_prompt";
-        // 슬롯 구분자와 URL 특수문자의 보존, 일반 쉼표 및 공백의 가독성 확보.
+        // Danbooru 태그의 언더바·쉼표 보존, URL/Markdown 특수문자 안전 인코딩.
         const encoded = slots.map(value => encodeURIComponent(value.toWellFormed())
             .replace(/[!'()*]/g, char => "%" + char.charCodeAt(0).toString(16).toUpperCase())
-            .replace(/%2C/g, ",").replace(/%20/g, "+"));
+            .replace(/%2C/g, ","));
         const markdown = "![](" + hooks.imageOrigin() + "/?" + encoded.join(";") + ")";
         getInput("test-url-preview").textContent = markdown;
         getInput("test-url-copy").disabled = !valid;
         getInput("test-url-hint").textContent = valid
-            ? "첫 번째 슬롯에는 공통 장면, 다음 세 슬롯에는 캐릭터별 프롬프트를 넣어요."
+            ? "공통 장면과 캐릭터를 세미콜론(;)으로 구분해요. 공백은 언더바로 변환돼요."
             : "Prompt에 공통 장면을 입력하면 실제 슬롯 구조가 표시돼요.";
         setStatus(getInput("test-url-status"), "");
     }
     
+    /** 프롬프트 자동 높이의 입력·불러오기·탭 전환 동기화. */
+    function resizeTestPrompts() {
+        for (const id of [...TEST_PROMPT_IDS, ...TEST_SCENE_IDS]) resizeTextarea(getInput("test-" + id));
+    }
+
     /** 테스트 생성 설정의 접기 상태와 현재 옵션 요약 갱신. */
     function syncTestSettingsSummary() {
         const width = getInput("test-width").valueAsNumber;
@@ -145,6 +152,7 @@ export function createTestManager(hooks) {
             if (data.prompt.characters.length) getInput("test-characters").open = true;
         }
         syncTestSettingsSummary();
+        resizeTestPrompts();
         updateTestUrlExample();
     }
 
@@ -156,6 +164,7 @@ export function createTestManager(hooks) {
         loadWeightFields("test-", {url_prompt_weight_enabled: saved[WEIGHT_IDS[0]] === "true", url_prompt_weight: saved[WEIGHT_IDS[1]], url_character_weight: saved[WEIGHT_IDS[2]]});
         testDimension = settings.savedDimension;
         testInitialized = true;
+        resizeTestPrompts();
         syncTestSettingsSummary();
         syncTestControls();
     }
@@ -192,6 +201,7 @@ export function createTestManager(hooks) {
             loadWeightFields("test-", preset.prompt);
             testDimension = "height";
             testInitialized = true;
+            resizeTestPrompts();
             syncTestSettingsSummary();
             showTemporaryStatus(status, "프리셋 불러오기 완료!", "success");
         } catch (error) {
@@ -512,6 +522,7 @@ export function createTestManager(hooks) {
             getInput("test-characters").open = TEST_SCENE_IDS.slice(1).some(id => metadata[id] !== "");
             testDimension = "height";
             testInitialized = true;
+            resizeTestPrompts();
             syncTestSettingsSummary();
             updateTestUrlExample();
             if (dialog.open && testSelectedImage?.id === image.id && testDetailVersion === version) dialog.close();
@@ -570,7 +581,27 @@ export function createTestManager(hooks) {
     /** 테스트 프롬프트 탭 및 독립 생성·캐시 조작 이벤트 연결. */
     function initializeTestGeneration() {
         const tabs = new TabGroup(["base", "nega"], "test-prompt-tab-", "test-prompt-panel-");
-        tabs.bind((name, focus) => tabs.select(name, focus));
+        tabs.bind((name, focus) => {
+            tabs.select(name, focus);
+            resizeTestPrompts();
+        });
+        // 너비 또는 가시성 변화만 감지하여 자동 높이 변경에 따른 반복 갱신 방지.
+        const promptWidths = new WeakMap();
+        const observer = new ResizeObserver(entries => {
+            for (const entry of entries) {
+                const width = entry.contentRect.width;
+                if (promptWidths.get(entry.target) !== width) {
+                    promptWidths.set(entry.target, width);
+                    if (width > 0) requestAnimationFrame(() => resizeTextarea(entry.target));
+                }
+            }
+        });
+        for (const id of [...TEST_PROMPT_IDS, ...TEST_SCENE_IDS]) {
+            const textarea = getInput("test-" + id);
+            textarea.addEventListener("input", () => resizeTextarea(textarea));
+            observer.observe(textarea);
+        }
+        getInput("test-characters").addEventListener("toggle", resizeTestPrompts);
         initializeResolutionControls("test-", dimension => { testDimension = dimension; }, syncTestSettingsSummary);
         for (const id of GENERATION_IDS.filter(id => id !== "width" && id !== "height")) {
             getInput("test-" + id).addEventListener("input", () => {
@@ -666,6 +697,7 @@ export function createTestManager(hooks) {
     });
     function enter() {
         if (!testInitialized) loadSavedTestSettings();
+        resizeTestPrompts();
         loadTestCache();
         syncTestControls();
         syncTestProgress();

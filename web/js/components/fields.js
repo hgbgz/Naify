@@ -35,6 +35,15 @@ export function applyGenerationPatch(prefix, generation, dimension) {
     return dimension;
 }
 
+/** 표시 중인 텍스트 입력의 실제 줄바꿈 높이에 맞춘 자동 확장·축소. */
+export function resizeTextarea(textarea) {
+    if (!textarea.clientWidth || !textarea.getClientRects().length) return;
+    const style = getComputedStyle(textarea);
+    const border = (Number.parseFloat(style.borderTopWidth) || 0) + (Number.parseFloat(style.borderBottomWidth) || 0);
+    textarea.style.height = "0px";
+    textarea.style.height = Math.ceil(textarea.scrollHeight + border) + "px";
+}
+
 /** 생성 필드의 동일 수치 검사 및 입력 스냅샷. */
 export function collectGeneration(prefix = "") {
     const generation = {};
