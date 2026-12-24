@@ -47,3 +47,7 @@ ImageViewer는 일반·테스트 상세의 순환 탐색, 포인터 제스처 �
 일반·테스트 이미지 생성 설정의 접기 요약은 fields.js의 syncGenerationSummary와 공통 generation-summary 스타일 사용. 각 화면의 접기 상태 소유권 유지, 생성 설정은 모든 화면에서 접기 가능. 테스트 좁은 화면 초기 접힘 유지.
 
 일관성 후속 리뷰 반영: 공통 GENERATION_IDS, validGeneration, setFieldValue, collectGeneration 및 setGenerationExpanded 사용. 캐시 툴바는 단일 템플릿, 용량 문자열은 formatCacheUsage, 상태 심각도는 호출자가 명시. 일반·테스트 프리뷰의 Blob 디코딩과 객체 URL 소유권 이전은 decodeImageBlob으로 통합. 테스트 이미지 상세의 작업 대상과 선택 시점 분리, 삭제 성공 시 목록 즉시 반영, 외부 삭제 경고 및 필터 외 결과 열기 시 전체 목록으로 전환. 모의 브라우저 회귀와 실제 계산 스타일 비교 추가.
+
+## NovelAI 이미지 설정 가져오기
+
+`core/naify_novelai_metadata.py`는 공식 NovelAI PNG 텍스트, WebP EXIF UserComment 및 stealth_pngcomp 알파 메타데이터를 부분 생성 옵션으로 변환한다. Naify XPComment/재생성 파서와 분리하며 읽기 전용 `POST /novelai/metadata`는 Manager Origin 및 작업 헤더, 파일 크기 제한을 적용한다. `features/novelai-import.js`는 활성 탭별 파일 선택·드롭·붙여넣기와 진행 상태를 관리하고 탭 이탈/편집 불가 시 요청을 취소한다. SettingsManager와 TestManager의 공개 메서드가 각자의 미저장 입력에 반영하며 캐시 및 설정 파일 변경을 수행하지 않는다.

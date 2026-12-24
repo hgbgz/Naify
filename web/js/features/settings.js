@@ -2,7 +2,7 @@ import { getInput } from "../core/utils.js";
 import { getResponseError } from "../core/api.js";
 import { askAction } from "../components/dialog.js";
 import { setStatus } from "../components/feedback.js";
-import { normalizeResolutionFields, initializeResolutionControls, syncGenerationSummary, GENERATION_IDS, validGeneration, setFieldValue, collectGeneration } from "../components/fields.js";
+import { normalizeResolutionFields, initializeResolutionControls, syncGenerationSummary, GENERATION_IDS, validGeneration, setFieldValue, collectGeneration, applyGenerationPatch } from "../components/fields.js";
 import { createButton, WEIGHT_IDS, WEIGHT_NUMBER_IDS, syncWeightCard, loadWeightFields, collectWeights } from "../components/controls.js";
 
 const SETTING_IDS = [
@@ -55,6 +55,17 @@ export class SettingsManager {
         }
         loadWeightFields("", data.prompt_settings);
         this.#lastEditedDimension = dimension;
+        this.#hooks.resizePrompt();
+        this.syncDirty();
+    }
+
+    /** NovelAI 이미지의 공통 프롬프트 및 생성 옵션을 미저장 편집값에 반영. */
+    applyNovelAI(data) {
+        if (!this.ready || this.busy) return;
+        this.#lastEditedDimension = applyGenerationPatch("", data.generation, this.#lastEditedDimension);
+        for (const id of ["base_prompt", "negative_prompt"]) {
+            if (Object.hasOwn(data.prompt, id)) setFieldValue("", id, data.prompt[id]);
+        }
         this.#hooks.resizePrompt();
         this.syncDirty();
     }

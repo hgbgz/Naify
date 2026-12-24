@@ -67,15 +67,20 @@
                 <button type="button" role="tab" id="tab-logs" aria-controls="panel-logs" aria-selected="false" tabindex="-1">서버 로그</button>
                 <button type="button" role="tab" id="tab-test" aria-controls="panel-test" aria-selected="false" tabindex="-1">테스트 생성</button>
             </nav>
+            <div id="novelai-drop-overlay" class="novelai-drop-overlay" hidden aria-hidden="true">
+                <div>NovelAI 이미지를 여기에 놓으세요.</div>
+            </div>
+            <input id="novelai-image-file" type="file" accept="image/png,image/webp,.png,.webp" hidden>
             <div id="dashboard-content" class="dashboard-content">
                 <div class="tab-panel" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings">
                     <section data-frame class="preset-panel">
-                        <div data-frame-heading><span data-frame-title>설정 프리셋</span><span id="preset-count" class="muted">—</span></div>
+                        <div data-frame-heading data-frame-variant="wrap"><span data-frame-title>설정 프리셋</span><span id="preset-count" class="muted">—</span><span data-novelai-import="settings"></span></div>
                         <div class="preset-controls">
                             <button type="button" id="preset-select" data-button="secondary" data-icon="chevron" aria-haspopup="dialog" aria-controls="preset-dialog"><span id="preset-current"></span></button>
                             <button type="button" id="preset-create" class="icon-button" data-icon="create" title="새 프리셋" aria-label="새 프리셋" data-button="secondary"></button>
                         </div>
                         <p id="preset-status" role="status"></p>
+                        <p id="settings-novelai-status" class="novelai-import-status" role="status"></p>
                     </section>
                     <div class="settings-grid">
 
@@ -206,8 +211,10 @@
                                     <div class="test-preset-actions">
                                         <button type="button" id="test-load-preset"  disabled data-button="secondary">프리셋 불러오기</button>
                                         <button type="button" id="test-export-preset"  disabled data-button="secondary">프리셋으로 내보내기</button>
+                                        <span data-novelai-import="test"></span>
                                     </div>
                                 </div>
+                                <p id="test-novelai-status" class="novelai-import-status" role="status"></p>
                                 <div class="prompt-tabs" role="tablist" aria-label="테스트 프롬프트 종류">
                                     <button type="button" role="tab" id="test-prompt-tab-base" aria-selected="true" aria-controls="test-prompt-panel-base">Base Prompt</button>
                                     <button type="button" role="tab" id="test-prompt-tab-nega" aria-selected="false" aria-controls="test-prompt-panel-nega" tabindex="-1">Undesired Content</button>

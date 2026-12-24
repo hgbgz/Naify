@@ -34,6 +34,7 @@ from core.naify_file_io import storage_http_error
 from core.naify_logger import print_log, wait_for_logs
 from core.naify_paths import DATA_DIR, WEB_DIR, DEVELOPMENT_BUILD, DEVELOPMENT_SOURCE, ensure_data_dirs
 from core.naify_regeneration import read_regeneration_metadata
+from core.naify_novelai_metadata import extract_novelai_metadata, MAX_IMAGE_BYTES
 from core.naify_server import MANAGER_ORIGIN, begin_shutdown, is_mobile_runtime, open_manager, run_server, watch_manager
 
 
@@ -553,6 +554,23 @@ def update_secrets(secrets: NaifySecrets, request: Request) -> None:
         app.state.api_key_status = "valid"
 
     print_log(content="API key saved")
+
+
+# NovelAI 원본 이미지 설정 가져오기.
+@app.post("/novelai/metadata")
+async def import_novelai_metadata(request: Request) -> dict[str, Any]:
+    """이미지의 NovelAI 메타데이터만 분석하고 설정은 변경하지 않는 Manager API."""
+    verify_manager_request(request, "import-novelai")
+    data = bytearray()
+    async for chunk in request.stream():
+        if len(data) + len(chunk) > MAX_IMAGE_BYTES:
+            raise fastapi.HTTPException(status_code=413, detail="이미지 파일은 32MB 이하여야 합니다.")
+        data.extend(chunk)
+    try:
+        result = await run_in_threadpool(extract_novelai_metadata, bytes(data))
+    except ValueError:
+        raise fastapi.HTTPException(status_code=422, detail="유효한 NovelAI 이미지 메타데이터가 없습니다.") from None
+    return result
 
 
 # 캐시 갤러리 조회 및 관리.

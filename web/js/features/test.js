@@ -8,7 +8,7 @@ import { populateThumbnail } from "../components/thumbnail.js";
 import { ImageViewer } from "../components/image-viewer.js";
 import { createTestResult } from "./test-result.js";
 import { Favorites, updateFavoriteFilter } from "./favorites.js";
-import { MIN_RESOLUTION, MAX_RESOLUTION_SUM, RESOLUTION_STEP, normalizeResolutionFields, initializeResolutionControls, setGenerationExpanded, GENERATION_IDS, validGeneration, setFieldValue, collectGeneration } from "../components/fields.js";
+import { MIN_RESOLUTION, MAX_RESOLUTION_SUM, RESOLUTION_STEP, normalizeResolutionFields, initializeResolutionControls, setGenerationExpanded, GENERATION_IDS, validGeneration, setFieldValue, collectGeneration, applyGenerationPatch } from "../components/fields.js";
 import { WEIGHT_IDS, WEIGHT_NUMBER_IDS, syncWeightCard, loadWeightFields, collectWeights } from "../components/controls.js";
 import { TabGroup } from "../components/tabs.js";
 
@@ -120,8 +120,34 @@ export function createTestManager(hooks) {
         getInput("test-image-restore").disabled = !connected || testCacheBusy || !selectedExists;
         getInput("test-image-delete").disabled = !connected || testCacheBusy || !selectedExists ||
             testSelectedImage?.favorite === true || favorites.has(testSelectedImage?.id);
+        hooks.onImportAvailabilityChanged();
     }
     
+    /** 테스트 입력의 NAI 메타데이터 반영 가능 여부. */
+    function canImportNovelAI() {
+        return testInitialized && !testPresetBusy && !hooks.restarting() && hooks.connected();
+    }
+
+    /** 가져온 공통 캡션과 캐릭터를 독립 테스트 입력에 반영. */
+    function applyNovelAI(data) {
+        if (!canImportNovelAI()) return;
+        testDimension = applyGenerationPatch("test-", data.generation, testDimension);
+        setFieldValue("test-", "base_prompt", data.prompt.base_prompt);
+        // NovelAI에는 Naify의 Base/장면 구분이 없으므로 중복 결합 방지.
+        setFieldValue("test-", "prompt", "");
+        if (Object.hasOwn(data.prompt, "negative_prompt")) {
+            setFieldValue("test-", "negative_prompt", data.prompt.negative_prompt);
+        }
+        if (Object.hasOwn(data.prompt, "characters")) {
+            for (const [index, id] of TEST_SCENE_IDS.slice(1).entries()) {
+                setFieldValue("test-", id, data.prompt.characters[index] ?? "");
+            }
+            if (data.prompt.characters.length) getInput("test-characters").open = true;
+        }
+        syncTestSettingsSummary();
+        updateTestUrlExample();
+    }
+
     /** 영구 설정과 독립된 테스트 필드의 초기화 및 명시적 복원. */
     function loadSavedTestSettings() {
         const saved = settings.savedFields;
@@ -679,5 +705,5 @@ export function createTestManager(hooks) {
     }
     return Object.freeze({bind, enter, leave, disconnect, onSettingsLoaded, refresh: loadTestCache,
         syncControls: syncTestControls, syncProgress: syncTestProgress, syncPlacement: syncTestResultPlacement,
-        updateUrl: updateTestUrlExample});
+        updateUrl: updateTestUrlExample, canImportNovelAI, applyNovelAI});
 }

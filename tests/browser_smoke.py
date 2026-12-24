@@ -13,6 +13,7 @@ from playwright.sync_api import Page, sync_playwright, expect
 from PIL import Image
 from browser_generation import verify_generation_ui
 from browser_image_viewer import verify_image_viewer
+from browser_novelai_import import verify_novelai_import
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = "http://127.0.0.1:8000"
@@ -106,6 +107,7 @@ def run() -> None:
                     expect(page.locator("#tutorial-dialog")).not_to_be_visible()
                     page.locator("#tutorial-copy").click()
                     expect(page.locator("#rules-status")).to_contain_text("복사했어요")
+                    verify_novelai_import(browser, ORIGIN, Path(os.environ.get("NAIFY_UI_SCREENSHOTS", directory)))
                     # 가중치 카드의 접기, 비활성화, 수치 동기화 및 되돌리기 검증.
                     toggle = page.locator("#url_prompt_weight_enabled")
                     collapse = page.locator("#weight-collapse")

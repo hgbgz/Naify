@@ -1,4 +1,5 @@
 import { createCacheManager } from "./js/features/cache.js";
+import { createNovelAIImport } from "./js/features/novelai-import.js";
 import { createTestManager } from "./js/features/test.js";
 import { SettingsManager } from "./js/features/settings.js";
 import { loadApiKeyStatus, saveApiKey, setApiKeyExpanded } from "./js/features/api-key.js";
@@ -20,7 +21,7 @@ import { createServerStatus } from "./js/features/server-status.js";
 const dashboard = createDashboard({
     onCacheTab: (active, wasActive) => active ? cache.enter() : cache.leave(wasActive),
     onTestTab: (active, wasActive) => { if (active) test.enter(); else if (wasActive) test.leave(); },
-    onTabChanged: () => { settings.syncDirty(); test.syncPlacement(); },
+    onTabChanged: () => { settings.syncDirty(); test.syncPlacement(); novelaiImport.sync(); },
     onLogsTab: () => logs.enter()
 });
 const logs = createLogs({active: () => dashboard.activeTab === "logs", showStatus: showTemporaryStatus});
@@ -120,12 +121,21 @@ const cache = createCacheManager({settings, feedback, showStatus: showTemporaryS
     restarting: () => updater.restarting});
 const test = createTestManager({settings, showStatus: showTemporaryStatus,
     active: () => dashboard.activeTab === "test", connected: () => queue.connected, queue: () => queue.snapshot,
-    restarting: () => updater.restarting, imageOrigin: () => serverStatus.imageOrigin, selectTab: dashboard.select});
+    restarting: () => updater.restarting, imageOrigin: () => serverStatus.imageOrigin, selectTab: dashboard.select,
+    onImportAvailabilityChanged: () => novelaiImport.sync()});
+const novelaiImport = createNovelAIImport({
+    activeTab: () => dashboard.activeTab, showStatus: showTemporaryStatus,
+    targets: {
+        settings: {available: () => settings.ready && !settings.busy && !updater.restarting, apply: data => settings.applyNovelAI(data)},
+        test: {available: test.canImportNovelAI, apply: test.applyNovelAI}
+    }
+});
 
 initializeActionDialog();
 initializeDialogDismissal();
 initializeWeightCard("", () => settings.syncDirty());
 initializeWeightCard("test-");
+novelaiImport.bind();
 test.bind();
 dashboard.bind();
 settings.bind();

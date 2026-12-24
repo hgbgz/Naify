@@ -116,3 +116,17 @@
 
 
 
+
+
+/* NovelAI 이미지 가져오기: 두 탭의 공통 임시 드롭 영역 및 결과 상태. */
+.novelai-import-status { margin: 8px 0; font-size: var(--text-small); }
+.novelai-drop-overlay {
+    position: fixed; inset: 0; z-index: 110; pointer-events: none;
+    display: grid; place-items: center; padding: var(--section-gap);
+    background: color-mix(in srgb, var(--bg-input) 80%, transparent);
+}
+.novelai-drop-overlay > div {
+    display: grid; place-items: center; width: 100%; height: 100%; text-align: center;
+    border: 2px dashed var(--accent-secondary); border-radius: var(--radius-card);
+    color: var(--accent-secondary); font-size: 18px; font-weight: 600;
+}

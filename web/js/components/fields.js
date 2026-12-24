@@ -23,6 +23,18 @@ export function setFieldValue(prefix, id, value) {
     field.removeAttribute("aria-invalid");
 }
 
+/** 부분 생성 옵션의 반영 및 해상도 우선 축 보존. */
+export function applyGenerationPatch(prefix, generation, dimension) {
+    for (const id of GENERATION_IDS) {
+        if (Object.hasOwn(generation, id)) setFieldValue(prefix, id, generation[id]);
+    }
+    if (Object.hasOwn(generation, "width") || Object.hasOwn(generation, "height")) {
+        dimension = Object.hasOwn(generation, "height") ? "height" : "width";
+        normalizeResolutionFields(prefix, dimension, true);
+    }
+    return dimension;
+}
+
 /** 생성 필드의 동일 수치 검사 및 입력 스냅샷. */
 export function collectGeneration(prefix = "") {
     const generation = {};
